@@ -209,8 +209,10 @@ narrow columns.
 > **Implementation rule:** Hex values in this section are canonical design
 > references for human readability. When writing actual CSS, always use CSS
 > custom properties (`var(--color-*)`, `var(--space-*)`, `var(--radius-*)`,
-> etc.) — never hardcode hex or px directly. See §2 for the authoritative
-> mapping instruction.
+> etc.) for every value the tokens have a scale for — never hardcode hex, spacing
+> or radius directly. Border widths, component-specific dimensions and breakpoints
+> have no scale and stay raw (`.claude/rules/frontend.md` § Styling). See §2 for
+> the authoritative mapping instruction.
 
 ### Buttons
 
@@ -761,9 +763,11 @@ Elevation is kept minimal; borders carry most of the structural hierarchy.
 - **Do not use pill shapes (`border-radius: 9999px`) for action buttons.** Pills
   are reserved for status badges only. All buttons use `radius-md` (8px) or
   `radius-sm` (6px) for `sm` size.
-- **Do not hardcode hex or px values in CSS files.** Always use
-  `var(--color-*)`, `var(--space-*)`, `var(--radius-*)`, etc. Raw values
-  belong only in this document and in the app-scoped token override.
+- **Do not hardcode colors, spacing or radii in CSS files.** Use
+  `var(--color-*)`, `var(--space-*)`, `var(--radius-*)`, etc.; those raw values
+  belong only in this document and in the app-scoped token override. Border
+  widths, component-specific dimensions and breakpoints stay raw
+  (`.claude/rules/frontend.md` § Styling).
 
 ---
 

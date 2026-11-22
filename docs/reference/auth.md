@@ -18,7 +18,7 @@ The monorepo runs five separate origins:
 
 Two authentication mechanisms are used:
 
-1. **Session cookie** (`session_token`) — for admin and signup flows
+1. **Session cookie** (`session_token`) — for the admin, shift and signup flows
 2. **QR token URL parameter** (`qr_token`) — for the customer ordering screen
 
 ---
@@ -302,7 +302,8 @@ It calls `GET /api/auth/me` on every protected route mount:
 `GET /api/auth/me` is a lightweight session check.
 
 Child pages access the store info via `useStoreInfo()` (wraps `useContext(StoreContext)`).
-`role` gates the Staff page's nav link (`DashboardPage.tsx`) client-side;
+`role` hides the owner-only nav items (`ownerOnly` in `AdminLayout.tsx`) and
+dashboard links (`DashboardPage.tsx`) client-side;
 the real enforcement is server-side (`requireOwner` middleware).
 
 ### Logout
@@ -367,7 +368,11 @@ for `/api/order/*` routes — they use `requireSeat` not `requireStore`.
 | `ENVIRONMENT` | `production` / `development` | Gates the dev passcode echo — see [Local dev: skipping email delivery](#local-dev-skipping-email-delivery) |
 | `OTP_PEPPER` | long random string | HMAC key for passcodes (secret). **Required** — issuance throws without it. Rotating it invalidates every outstanding code, which is harmless given the 10-minute TTL |
 
-### Frontend SPAs (`.env` / wrangler.jsonc `[vars]`)
+### Frontend SPAs (build-time env)
+
+Vite inlines these at `vite build`, so they are set in the build command's
+environment (see [deploy.md](./deploy.md#deploying)), not in the SPAs'
+`wrangler.jsonc`, which only serves static assets.
 
 | Variable | Used by | Purpose |
 |---|---|---|

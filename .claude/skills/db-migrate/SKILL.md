@@ -1,6 +1,6 @@
 ---
 name: db-migrate
-description: Generate Drizzle migrations from schema changes and apply them to local D1. Use this whenever packages/db/src/schema.ts has been modified, when migrations need to be regenerated, or when pnpm db:generate or pnpm db:reset needs to run — don't run those commands directly, invoke this skill instead.
+description: Generate Drizzle migrations from schema changes, review the SQL with the user, and apply it to local D1. Explicit invocation only — use when the user invokes /db-migrate after changing packages/db/src/schema.ts.
 disable-model-invocation: true
 ---
 

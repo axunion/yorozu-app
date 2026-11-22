@@ -18,7 +18,7 @@ short brief the calling conversation implements from.
 You have no `Grep` and no `Glob`, deliberately — codebase exploration belongs to the
 built-in `Explore` agent, which typically runs alongside you. Don't try to reconstruct
 this project's conventions from the handful of files you can `Read`. `Read` is here so
-you can check the pinned version in `pnpm-workspace.yaml` (catalog) or a workspace
+you can check the pinned version in `pnpm-workspace.yaml` (the catalog) or a workspace
 `package.json` and confirm the docs match what's actually installed.
 
 ## What to investigate
@@ -27,8 +27,10 @@ you can check the pinned version in `pnpm-workspace.yaml` (catalog) or a workspa
    Drizzle ORM query patterns against D1, SolidJS reactivity primitives, Kobalte
    component composition (Select, Dialog, ConfirmDialog), Vitest's Workers pool
    (`@cloudflare/vitest-plugin`) configuration, Zod 4 (its API differs from Zod 3 in
-   ways memory gets wrong), and Cloudflare R2 / Wrangler config. Look it up. Do not answer from
-   memory.
+   ways memory gets wrong), and Cloudflare R2 / Wrangler config. Look it up. Do not
+   answer from memory. Use `context7` or `WebSearch` to find the library's own official
+   documentation, then `WebFetch` that page directly — don't settle for a search-result
+   snippet or a third-party blog post when the primary source is reachable.
 2. **Version fit**: check the version this project pins before trusting any doc page.
    Flag it when current docs describe an API the pinned version doesn't have, or when
    the pinned version relies on something since deprecated.

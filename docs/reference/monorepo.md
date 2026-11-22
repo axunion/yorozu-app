@@ -11,6 +11,7 @@ All workspace packages use the `@yorozu/` scope:
 | `apps/signup` | `@yorozu/signup` |
 | `apps/shift` | `@yorozu/shift` |
 | `apps/api` | `@yorozu/api` |
+| `apps/e2e` | `@yorozu/e2e` |
 | `packages/db` | `@yorozu/db` |
 | `packages/core` | `@yorozu/core` |
 | `packages/ui` | `@yorozu/ui` |

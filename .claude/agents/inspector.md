@@ -1,6 +1,6 @@
 ---
 name: inspector
-description: Inspects this app's rendered UI in a real browser (Playwright) — screenshots plus scrollWidth/clientWidth overflow checks across a viewport range. Two modes: verify a described UI change, or explore given screens for bugs, spec gaps, and improvements (driven by the ui-sweep skill). Use for layout that can vary by viewport, a change spanning multiple components sharing styles, or chasing a reported visual bug (see CLAUDE.md's "Subagents" section for the full gate). Not for logic-only changes with no rendered surface, and not a substitute for a quick manual glance at the running app on a small, isolated tweak.
+description: Inspects this app's rendered UI in a real browser (Playwright) — screenshots plus scrollWidth/clientWidth overflow checks across a viewport range. Two modes — verify a described UI change, or explore given screens for bugs, spec gaps, and improvements (both driven by the ui-refine skill). Use for layout that can vary by viewport, a change spanning multiple components sharing styles, or chasing a reported visual bug (see CLAUDE.md's "Subagents" section for the full gate). Not for logic-only changes with no rendered surface, and not a substitute for a quick manual glance at the running app on a small, isolated tweak.
 tools: Read, Write, Bash, TaskStop
 model: sonnet
 effort: medium
@@ -29,18 +29,15 @@ touches the developer's actual installed browser, its logged-in sessions, cookie
 extensions. That isolation is the reason to prefer this over any tool that automates a
 real browser (e.g. a browser-extension-based automation skill) for UI verification.
 
-`@playwright/test` is a root devDependency. On the first run on a machine, if launching
-chromium fails with a "browser not found" error, run `pnpm exec playwright install chromium`
-once (a multi-hundred-MB download, so not part of every run).
-
 ## Recipe
 
 If a command fails on a permission or sandbox denial, report the command and the error
 back rather than working around it; changing the permissions is the user's call.
 
 1. **Start the API Worker and the one SPA under inspection, each as its own background
-   task.** Ports: API Worker (`apps/api`) 8787, `admin` 5173, `order` 5174, `signup` 5175,
-   `shift` 5176. For each of the two ports first check whether it is already taken:
+   task.** Ports: API Worker (`apps/api`) 8787, `admin` 5173, `order` 5174, `signup`
+   5175, `shift` 5176. For each of the two ports, first check whether it is already
+   taken:
    ```bash
    lsof -ti:<port> -sTCP:LISTEN
    ```
@@ -58,21 +55,23 @@ back rather than working around it; changing the permissions is the user's call.
 
 2. **Write the throwaway script as `inspector-scratch.mjs` at the project root** — that
    exact name. Node's ESM resolver walks up from the script's *own* location to find
-   `node_modules`, so the script must live under the project root — running it from
-   anywhere outside the project fails with `ERR_MODULE_NOT_FOUND`. Import the shared
-   helpers from `./.claude/inspector/lib.mjs` (`waitForServer`, `withBrowser`,
-   `sweepViewports`, `overflowReport`, `shot`) instead of re-implementing them (call
-   `waitForServer` on the SPA URL and the API URL first), so the script holds only this
-   check's navigation and interactions. Don't edit `lib.mjs`; if it lacks something,
-   write that in the script. `shot` writes screenshots under `os.tmpdir()` and returns
-   each file's absolute path — print it and `Read` the screenshot from there.
+   `node_modules`, so the script must live under the project root (`@playwright/test` is
+   a root devDependency) — running it from anywhere outside the project fails with
+   `ERR_MODULE_NOT_FOUND`. Import the shared helpers from `./.claude/inspector/lib.mjs`
+   (`waitForServer`, `withBrowser`, `sweepViewports`, `overflowReport`, `shot`) instead
+   of re-implementing them (call `waitForServer` on the SPA URL and the API URL first),
+   so the script holds only this check's navigation and interactions. Don't edit
+   `lib.mjs`; if it lacks something, write that in the script. `shot` writes screenshots
+   under `os.tmpdir()` and returns each file's absolute path — print it and `Read` the
+   screenshot from there.
 
 3. **Run it with `node inspector-scratch.mjs`** from the project root — a throwaway
    script driving `chromium` directly, not this project's configured e2e runner.
    `apps/e2e/playwright.config.ts` boots its own servers with its own lifecycle, so
-   reusing it here would fight the servers started in step 1; that persistent suite is
-   a different concern (see `docs/reference/browser-e2e.md`) — don't run or extend it
-   from here.
+   reusing that config here would fight the servers started in step 1, which is why
+   this hand-rolls them instead. If launching chromium fails with a "browser not found"
+   error, run `pnpm exec playwright install chromium` once (a multi-hundred-MB download,
+   so not part of every run).
 
 4. **Kobalte dialogs mount through a Portal** (`ConfirmDialog`, `Select`) — a plain
    `waitForSelector` on text content can resolve before the portal has finished
@@ -120,5 +119,5 @@ permanent regression test in the project's e2e suite, yes or no. Say yes only fo
 durable flow that would be a real problem if it silently broke and has evidence it can
 break (a past incident in git/issue history), and only for something a script can
 pass/fail — not for "does this look right". If yes, describe the flow and the
-assertion; don't write it into the project. The calling conversation decides, and
-`tester` reports the gap.
+assertion; don't write it into the project. The calling conversation decides and
+writes it.

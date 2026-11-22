@@ -37,11 +37,11 @@ through the actual UIs instead of raw API calls.
    / order link.
 5. **Customer order** (`localhost:5174`, using the seat link from step 4)
    — browse the menu, add the item to the cart, submit the order.
-6. **Order board** (admin → Board) — confirm the new order appears
+6. **Order board** (admin → 注文, `/orders`) — confirm the new order appears
    (within the 5s poll) with a new-order alert, then mark item(s) served.
 7. **Customer requests payment** (order app) — request the bill from the
    customer screen.
-8. **Checkout** (admin → Board or the order's detail view) — complete a
+8. **Checkout** (admin → 会計, `/checkout`) — complete a
    cash payment for the order; confirm it moves to paid/settled.
 9. **Sales report** (admin → `/reports`) — confirm the completed order's
    total shows up in today's numbers.
@@ -87,9 +87,9 @@ it must read `25:00` in both apps, never `01:00`.
 
 This is a manual check, not a substitute for automated tests — use it to
 catch what tests don't: layout/UI regressions, console errors/warnings in
-the browser devtools, and the 5s polling actually reflecting cross-app
-state changes (order board picking up the customer's order, customer
-screen picking up served status).
+the browser devtools, and the polling actually reflecting cross-app
+state changes (order board picking up the customer's order within 5s,
+customer screen picking up served status within 10s).
 
 ## Resetting between runs
 

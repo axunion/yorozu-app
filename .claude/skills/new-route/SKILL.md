@@ -21,9 +21,12 @@ router setup, validation, DB access, the response shape and the auth patterns. B
 
 The rules live only in `.claude/agents/tenant-security-reviewer.md` (section 1: a
 `store_id` filter on every tenant query, 404 never 403 on a cross-tenant id, auth
-middleware on every router) — read it before writing the route. What this skill adds:
+middleware on every route) — read it before writing the route. What this skill adds:
 
-- Input strings use `.transform((s) => s.trim()).pipe(z.string().min(1).max(...))`
+- Define the input schema in `packages/core/src/types` (`index.ts`, or `shift.ts` for
+  shift routes) and import it from `@yorozu/core`. Build names from the `displayName`
+  primitive in `primitives.ts`; other input strings use
+  `.transform((s) => s.trim()).pipe(z.string().min(1).max(...))`
 - Tests include a cross-tenant isolation case (Store A's record invisible to Store B)
 
 ## Steps

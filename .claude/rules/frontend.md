@@ -37,5 +37,9 @@ Check `@yorozu/ui` before writing raw HTML. Available: `Button`, `Card`, `CodeEn
 ## Styling
 
 - CSS Modules only: `import styles from "./Component.module.css"`
-- Reference design tokens via `var(--token-name)` — no raw hex, px, or rem values in component CSS
+- Reference design tokens via `var(--token-name)` for everything the tokens have a scale
+  for — color (never raw hex), spacing (padding/margin/gap), font size, radius, shadow.
+  Raw values are fine where no scale exists: border/outline widths and offsets, 1–2px
+  hairlines, component-specific dimensions (`width`/`height`/`min-width`/`max-width`),
+  and media-query breakpoints (`var()` doesn't work there)
 - No inline styles (`style={{ ... }}`) except for dynamic values that cannot be expressed in CSS

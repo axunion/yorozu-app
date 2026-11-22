@@ -9,7 +9,9 @@ paths:
 
 ## Router setup
 
-- Create routers as `new Hono<{ Bindings: Env }>()`
+- Type the router by its auth: `new Hono<AuthEnv>()` for session-cookie routes,
+  `new Hono<SeatEnv>()` for `:seatToken` routes (both from `../middleware`), and
+  `new Hono<{ Bindings: Env }>()` only for a router whose every route is public
 - After creating a new router file, mount it in `apps/api/src/app.ts` under the appropriate path
 
 ## Request validation
@@ -37,6 +39,9 @@ paths:
 | Admin (menu, seats, orders, payments) | `session_token` HttpOnly cookie — enforced by `requireStore` middleware; owner-only routes add `.use(requireOwner)` |
 | Shift (`/api/shift/*`) | Same cookie, plus `.use(requireEntitlement("shift"))` right after `requireStore` |
 | Customer order API | `qr_token` URL **path** parameter (`:seatToken`) — enforced by `requireSeat` middleware, applied inline per-route (not global `.use()`) |
-| Public (stores, auth) | No auth |
+| Public (`POST /api/stores`, the `/api/auth` login/verify/logout routes, `GET /api/menu/images/*`) | No auth |
 
-Do not mix auth patterns; check `apps/api/src/app.ts` mount order to confirm which middleware applies.
+`stores.ts` and `auth.ts` mix public routes with session routes (`/me`, `/logout-all`),
+so they apply `requireStore` (and `requireOwner`) per route instead of with `.use()`.
+Any other router uses one pattern for all its routes; check `apps/api/src/app.ts` mount
+order to confirm which middleware applies.

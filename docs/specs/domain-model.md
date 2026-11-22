@@ -89,10 +89,10 @@ stores 1 ──── * subscriptions          (which products this store has bo
   `magic_link_tokens.purpose` is `'signup' | 'login' | 'email_change' |
   'invite' | 'reactivate'`; the nullable `new_email` column holds the
   pending target address for `email_change` tokens only. `issueVerificationCode`'s supersede
-  (only one valid link per purpose) and hourly rate cap are scoped by
+  (only one valid code per purpose) and hourly rate cap are scoped by
   `member_id`, not `store_id` — a store can have multiple members,
-  and unrelated members issuing tokens concurrently must not invalidate
-  each other's link.
+  and unrelated members issuing codes concurrently must not invalidate
+  each other's code.
 
 - **subscriptions** — one row per `(store_id, product)`, unique on that
   pair. `product` is `'order' | 'shift'`, `status` is

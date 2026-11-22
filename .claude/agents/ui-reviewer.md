@@ -23,7 +23,6 @@ go beyond it with the checks below.
 2. **Kobalte accessibility**
    - Every interactive Kobalte component (Select, Dialog, etc.) has a visible label or
      `aria-label`
-   - Destructive actions go through `ConfirmDialog`, not an unguarded `onClick`
    - Focus is not trapped unintentionally
 3. **Component ownership**
    - No re-implementation of an existing `@yorozu/ui` primitive

@@ -35,8 +35,11 @@ Response envelope contract:
 
 ## Procedure
 
-1. Obtain the diff: if the user provides file paths, read those files and compare to the
-   corresponding doc section. If told "latest commit", run `git diff HEAD~1 -- apps/ packages/ docs/`.
+1. Obtain the diff: if the caller provides file paths, read those files and compare to
+   the corresponding doc section. If told "latest commit", run
+   `git diff HEAD~1 -- apps/ packages/ docs/`. Otherwise review the uncommitted working
+   tree: `git status --short` plus `git diff HEAD -- apps/ packages/ docs/`, reading any
+   untracked file in full.
 2. Read the relevant `docs/` sections to understand what is currently documented.
 3. For each changed source file, identify whether any of the following changed:
    - Table added / column added or removed / index or constraint added
@@ -76,8 +79,11 @@ Response envelope contract:
 #### docs/reference/browser-e2e.md / manual-smoke-test.md
 - [ ] <e2e command, prerequisite, or walkthrough step to update>
 
+#### apps/*/DESIGN.md
+- [ ] <component, token, or ownership-policy change to reflect>
+
 #### CLAUDE.md
-- [ ] <tooling or convention change to reflect>
+- [ ] <tooling, convention, or Subagents change to reflect>
 
 ### No update needed
 - <docs file>: unchanged by this diff

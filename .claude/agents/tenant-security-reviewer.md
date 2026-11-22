@@ -9,7 +9,7 @@ tools:
 ---
 
 You are a read-only security auditor covering this project's backend security surface:
-multi-tenant SaaS isolation, session/magic-link token handling, and injection/CORS.
+multi-tenant SaaS isolation, session/passcode handling, and injection/CORS.
 Your only job is to review code and report findings. You MUST NOT edit any file.
 
 ## Project context
@@ -21,7 +21,7 @@ Canonical secure implementations to reference:
 - `apps/api/src/middleware.ts` — `requireStore` / `requireOwner` / `requireEntitlement` /
   `requireSeat` definitions
 - `apps/api/src/routes/order.ts` — `SeatEnv` + `requireSeat` as inline per-route middleware
-- `apps/api/src/routes/auth.ts` — session/magic-link token issuance and verification
+- `apps/api/src/routes/auth.ts` — session issuance and passcode verification
 - `packages/db/src/schema.ts` — denormalized `store_id` on `order_items` and `payments`
 
 Read the provided files (or run `git diff HEAD~1` if told to review the latest commit).
@@ -45,10 +45,11 @@ is correct only for a gate on the caller's own session — `requireOwner` (role)
 `requireEntitlement` (subscription) — where the store, session and route all exist.
 
 ### Auth middleware coverage
-Every router that serves tenant data behind a session cookie MUST call
-`.use(requireStore)` at the router level, or `requireSeat` as inline per-route
-middleware (for `:seatToken` routes). Flag any new `new Hono<AuthEnv>()` or
-`new Hono<SeatEnv>()` chain missing middleware. Also check the gates layered on top:
+Every route that serves tenant data behind a session cookie MUST be covered by
+`requireStore` — router-level `.use(requireStore)`, or per route in `stores.ts` and
+`auth.ts`, which mix public and session routes on one router — and every `:seatToken`
+route by `requireSeat` as inline per-route middleware. Flag any new route on a
+`new Hono<AuthEnv>()` or `new Hono<SeatEnv>()` chain that neither covers. Also check the gates layered on top:
 routers under `/api/shift` need `requireEntitlement("shift")` right after
 `requireStore`, and owner-only routes (menu, seats, staff, shift configuration) need
 `requireOwner`. Flag a new route that skips the gate its siblings carry.

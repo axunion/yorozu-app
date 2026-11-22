@@ -167,9 +167,11 @@ Neither `palt` nor `kern` are used. No manual kerning applied.
 > **Implementation rule:** Hex values in this section are canonical design
 > references for human readability. When writing actual CSS, always use CSS
 > custom properties (`var(--color-*)`, `var(--space-*)`, `var(--radius-*)`,
-> etc.) — never hardcode hex or px directly, so every value changes in one place
-> (`tokens.css`). The §2 implementation note gives the authoritative mapping
-> instruction.
+> etc.) for every value the tokens have a scale for — never hardcode hex, spacing
+> or radius directly, so every value changes in one place (`tokens.css`). Border
+> widths, component-specific dimensions and breakpoints have no scale and stay raw
+> (`.claude/rules/frontend.md` § Styling). The §2 implementation note gives the
+> authoritative mapping instruction.
 
 ### Buttons
 

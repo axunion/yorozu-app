@@ -14,7 +14,7 @@ Bias toward caution over speed; on trivial tasks, use judgment.
   `pnpm-workspace.yaml` catalog; workspace `package.json` files reference them
   as `"catalog:"`. Add new shared deps to the catalog, not per-workspace.
 - **CI/deploy:** GitHub Actions (`.github/workflows/ci.yml`) runs
-  `check`/`test`/`build` on pushes and PRs. Deployment is manual — see
+  `check`/`test`/`build` on pushes to `main` and on PRs. Deployment is manual — see
   `docs/reference/deploy.md`.
 - **TypeScript:** every workspace extends `tsconfig.base.json` (strict,
   `noUncheckedIndexedAccess`, `verbatimModuleSyntax`). Import across packages
@@ -31,9 +31,9 @@ Run `pnpm check` before committing.
   behavior) belongs in the automated suite and runs via `pnpm check` / `pnpm test`,
   plus `pnpm e2e` for golden-path browser flows (`docs/reference/browser-e2e.md`).
   **Visual/subjective judgment** ("does this look right", spacing, color) is not
-  something a script can reliably judge — that's a human-in-the-loop check: use
-  `docs/reference/manual-smoke-test.md` for the full cross-app walkthrough, or
-  the `inspector` agent (see Subagents below) for an isolated change. Persist a new
+  something a script can reliably judge — that's a human-in-the-loop check (the
+  visual-verification gate under Subagents says when to glance, when to run
+  `inspector`, and where the manual walkthrough fits). Persist a new
   automated regression test only for a durable flow worth protecting, ideally one
   with evidence it can break — not for a one-off "let me verify this" check.
 
@@ -88,9 +88,21 @@ judgment call each time. `inspector` is a per-change, throwaway check; it doesn'
 overlap with `docs/reference/manual-smoke-test.md` (the full manual cross-app
 walkthrough) or the `apps/e2e` Playwright suite (`pnpm e2e`, see
 `docs/reference/browser-e2e.md` — a persistent regression suite that
-explicitly excludes visual regression checking from its scope). `inspector` also
-verifies known changes only; open-ended exploration of the UI for bugs, spec gaps and
-improvements is the `/ui-sweep` skill, which drives `inspector` in explore mode.
+explicitly excludes visual regression checking from its scope). The gate covers
+verifying a known change; agreeing a direction for a UI goal and then implementing and
+refining it against the rendered screen, with no plan written up front, is the
+`/ui-refine` skill, which drives `inspector` in both modes.
+
+## Product character
+
+Mobile-order and POS SaaS for small independent restaurants in Japan; all UI text is
+Japanese. Each app has its own register, specified in its DESIGN.md: `order` is warm,
+premium earth tones (terracotta/sand), relaxed and mobile-first with one-tap actions;
+`admin` is a high-contrast, data-dense, desktop-first tool where a new order must be
+recognisable at a glance; `shift` shares admin's calm, businesslike register in indigo,
+used on both phones and laptops. Shared tokens live in `packages/ui` and are overridden
+per app. Nothing is decorative for its own sake — screens earn their space by being
+scannable.
 
 ## Layout
 

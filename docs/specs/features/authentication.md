@@ -30,7 +30,7 @@ behavior.
    independently already hold the address). Failure to issue the token
    compensates by deleting the store, member and subscription rows so the owner can retry.
 4. Email delivery failure leaves the store `pending`; the owner recovers
-   via the login form (which resends the signup link).
+   via the login form (which resends the signup code).
 5. The passcode screen offers 「メールアドレスを修正する」 back to the
    registration form, refilled with the store name and address entered, so
    a mistyped address only needs the typo fixed. The store registered under
@@ -269,7 +269,7 @@ invitee is pointed at, which holds no credential of its own.
   exposure. Session tokens have no such property (they are UUIDs), so this is
   specific to passcodes.
 - **No notification to the old email address on email change** — a
-  hijacked session could silently redirect future login links to an
+  hijacked session could silently redirect future login codes to an
   attacker's inbox with no signal to the legitimate member. Proof of control of the *new*
   address is required; the old address is not.
 - **No billing-triggered suspension** — only owner self-service pause
