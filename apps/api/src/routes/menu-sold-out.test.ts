@@ -17,12 +17,17 @@ async function createItem(
   token: string,
   name: string,
   sort_order: number,
+  is_available = true,
 ): Promise<string> {
   const res = await app.request(
     "/api/menu/items",
-    withAuth(token, jsonInit("POST", { name, price: 400, sort_order })),
+    withAuth(
+      token,
+      jsonInit("POST", { name, price: 400, sort_order, is_available }),
+    ),
     env,
   );
+  expect(res.status).toBe(201);
   return ((await res.json()) as { data: { id: string } }).data.id;
 }
 
@@ -58,28 +63,11 @@ async function createOption(
   return ((await res.json()) as { data: { id: string } }).data.id;
 }
 
-/** A store with one available item, one sold-out item and one seat. */
-async function setup() {
-  const store = await seedStore(`Sold Out ${crypto.randomUUID()}`);
-  const token = store.session_token;
-  const availableId = await createItem(token, "唐揚げ", 0);
-  const soldOutId = await createItem(token, "日替わり", 1);
-  await app.request(
-    `/api/menu/items/${soldOutId}`,
-    withAuth(
-      token,
-      jsonInit("PATCH", {
-        name: "日替わり",
-        price: 400,
-        sort_order: 1,
-        is_available: false,
-      }),
-    ),
-    env,
-  );
+/** One seat in the store, plus a staff member for order entry. */
+async function seedSeatAndStaff(store: { id: string; session_token: string }) {
   const seatRes = await app.request(
     "/api/seats",
-    withAuth(token, jsonInit("POST", { name: "テーブル1" })),
+    withAuth(store.session_token, jsonInit("POST", { name: "テーブル1" })),
     env,
   );
   const seat = (
@@ -88,12 +76,16 @@ async function setup() {
     }
   ).data;
   const staff = await seedMember(store.id, "staff");
-  return {
-    availableId,
-    soldOutId,
-    seat,
-    staffToken: staff.session_token,
-  };
+  return { seat, staffToken: staff.session_token };
+}
+
+/** A store with one available item, one sold-out item and one seat. */
+async function setup() {
+  const store = await seedStore(`Sold Out ${crypto.randomUUID()}`);
+  const token = store.session_token;
+  const availableId = await createItem(token, "唐揚げ", 0);
+  const soldOutId = await createItem(token, "日替わり", 1, false);
+  return { availableId, soldOutId, ...(await seedSeatAndStaff(store)) };
 }
 
 describe("sold-out items on the orderable menu", () => {
@@ -132,31 +124,13 @@ describe("sold-out items on the orderable menu", () => {
   it("lists a menu of 100+ items, sold-out ones included, with every item's option groups in order", async () => {
     const store = await seedStore(`Large Menu ${crypto.randomUUID()}`);
     const token = store.session_token;
-    const created = await Promise.all(
-      Array.from({ length: 105 }, (_, i) =>
-        app.request(
-          "/api/menu/items",
-          withAuth(
-            token,
-            jsonInit("POST", {
-              name: `商品${i}`,
-              price: 400,
-              sort_order: i,
-              is_available: i % 2 === 0,
-            }),
-          ),
-          env,
-        ),
-      ),
-    );
-    expect(created.every((res) => res.status === 201)).toBe(true);
     const itemIds = await Promise.all(
-      created.map(
-        async (res) => ((await res.json()) as { data: { id: string } }).data.id,
+      Array.from({ length: 105 }, (_, i) =>
+        createItem(token, `商品${i}`, i, i % 2 === 0),
       ),
     );
-    // Item 100 falls past the first 90-id lookup, so its groups only arrive
-    // if every lookup's rows are kept.
+    // D1 binds at most 100 parameters per query, so item 100's groups only
+    // arrive if the lookup doesn't bind one parameter per item.
     const lateItemId = itemIds[100] as string;
     const firstGroupId = await createGroup(token, "サイズ");
     const secondGroupId = await createGroup(token, "トッピング");
@@ -181,20 +155,13 @@ describe("sold-out items on the orderable menu", () => {
       ),
       env,
     );
-    const seatRes = await app.request(
-      "/api/seats",
-      withAuth(token, jsonInit("POST", { name: "テーブル1" })),
-      env,
-    );
-    const seat = ((await seatRes.json()) as { data: { qr_token: string } })
-      .data;
-    const staff = await seedMember(store.id, "staff");
+    const { seat, staffToken } = await seedSeatAndStaff(store);
 
     for (const res of [
       await app.request(`/api/order/${seat.qr_token}`, {}, env),
       await app.request(
         "/api/admin/orders/entry",
-        withAuth(staff.session_token, {}),
+        withAuth(staffToken, {}),
         env,
       ),
     ]) {
