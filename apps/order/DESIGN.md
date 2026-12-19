@@ -278,6 +278,14 @@ mobile-optimized layout.
   groups): right-aligned, at least 44px tall. Quantity is adjusted in the
   item detail sheet and the cart review sheet, not on the row.
 - Once the bill is requested, every add button is disabled.
+- **Sold out** (`is_available: false`): the row stays in the list — never
+  hidden — so the customer knows the item exists. The add button is removed,
+  so the row has nothing to tap, and an outlined 「売り切れ」 label sits
+  inline right after the price (12px / 600 / `#6E6258` on the white row,
+  `1px solid #D8CCBE`, `radius-sm`, padding 0 8px; ≥ 4.5:1). It is kept out
+  of the action column so it can't read as a disabled add button. The
+  name and price turn `#6E6258` and the photo drops to `opacity: 0.5` as a
+  secondary cue; the tag's text carries the meaning, not the colour.
 
 ---
 

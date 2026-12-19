@@ -42,7 +42,9 @@ export default function MenuList(props: {
               <ul class={styles.list}>
                 <For each={group.items}>
                   {(item) => (
-                    <li class={styles.item}>
+                    <li
+                      class={`${styles.item} ${item.is_available ? "" : styles.itemSoldOut}`}
+                    >
                       <Show when={item.image_key}>
                         <div class={styles.itemThumb}>
                           <img
@@ -59,36 +61,43 @@ export default function MenuList(props: {
                             {item.description}
                           </p>
                         </Show>
-                        <span class={styles.itemPrice}>
-                          ¥{item.price.toLocaleString()}
+                        <span class={styles.itemPriceRow}>
+                          <span class={styles.itemPrice}>
+                            ¥{item.price.toLocaleString()}
+                          </span>
+                          <Show when={!item.is_available}>
+                            <span class={styles.soldOutTag}>売り切れ</span>
+                          </Show>
                         </span>
                       </div>
                       <div class={styles.itemOrder}>
-                        <Show
-                          when={item.option_groups.length === 0}
-                          fallback={
+                        <Show when={item.is_available}>
+                          <Show
+                            when={item.option_groups.length === 0}
+                            fallback={
+                              <Button
+                                variant="primary"
+                                size="sm"
+                                class={styles.orderButton}
+                                aria-label={`${item.name}のオプションを選ぶ`}
+                                disabled={props.locked}
+                                onClick={() => setDetailItem(item)}
+                              >
+                                オプションを選ぶ
+                              </Button>
+                            }
+                          >
                             <Button
                               variant="primary"
                               size="sm"
                               class={styles.orderButton}
-                              aria-label={`${item.name}のオプションを選ぶ`}
+                              aria-label={`${item.name}をカートに追加`}
                               disabled={props.locked}
-                              onClick={() => setDetailItem(item)}
+                              onClick={() => addPlainItem(item)}
                             >
-                              オプションを選ぶ
+                              カートに追加
                             </Button>
-                          }
-                        >
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            class={styles.orderButton}
-                            aria-label={`${item.name}をカートに追加`}
-                            disabled={props.locked}
-                            onClick={() => addPlainItem(item)}
-                          >
-                            カートに追加
-                          </Button>
+                          </Show>
                         </Show>
                       </div>
                     </li>

@@ -8,8 +8,9 @@ credential (`requireSeat` middleware).
 
 ### Bootstrap (`GET /api/order/:seatToken`)
 
-Returns seat name, the menu (categories + **available items only**), and
-the active order with items and running total, or `order: null`. Invalid
+Returns seat name, the menu (categories + every item, each with
+`is_available`; a sold-out item is listed with a 「売り切れ」 tag and no add
+button, and ordering it is still rejected with 409), and the active order with items and running total, or `order: null`. Invalid
 tokens → 404 and the SPA shows a not-found page. Voided items stay in the
 returned `items` array with `status: 'cancelled'` (for a strikethrough
 display) rather than disappearing; the order `total` already excludes

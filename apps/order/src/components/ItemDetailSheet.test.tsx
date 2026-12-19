@@ -12,6 +12,7 @@ const item: MenuItem = {
   sort_order: 0,
   description: "季節のフルーツをのせた自家製パフェ",
   image_key: null,
+  is_available: true,
   option_groups: [
     {
       id: "g-size",

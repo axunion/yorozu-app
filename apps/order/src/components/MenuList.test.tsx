@@ -12,6 +12,19 @@ const plainItem: MenuItem = {
   sort_order: 0,
   description: null,
   image_key: null,
+  is_available: true,
+  option_groups: [],
+};
+
+const soldOutItem: MenuItem = {
+  id: "item3",
+  category_id: "cat1",
+  name: "日替わり定食",
+  price: 900,
+  sort_order: 2,
+  description: null,
+  image_key: null,
+  is_available: false,
   option_groups: [],
 };
 
@@ -23,6 +36,7 @@ const itemWithOptions: MenuItem = {
   sort_order: 1,
   description: null,
   image_key: null,
+  is_available: true,
   option_groups: [
     {
       id: "g1",
@@ -136,5 +150,23 @@ describe("MenuList", () => {
     await vi.waitFor(() => {
       expect(screen.queryByRole("heading", { name: "ラーメン" })).toBeNull();
     });
+  });
+
+  it("shows a sold-out item with a 売り切れ tag and no add control", () => {
+    const { getByText, queryByRole } = render(() => (
+      <MenuList
+        groups={makeGroups([soldOutItem, plainItem])}
+        locked={false}
+        onAddToCart={vi.fn()}
+      />
+    ));
+
+    expect(getByText("日替わり定食")).toBeTruthy();
+    expect(getByText("売り切れ")).toBeTruthy();
+    expect(queryByRole("button", { name: /^日替わり定食/ })).toBeNull();
+    // The available item next to it is still one tap.
+    expect(
+      queryByRole("button", { name: "コーヒーをカートに追加" }),
+    ).toBeTruthy();
   });
 });

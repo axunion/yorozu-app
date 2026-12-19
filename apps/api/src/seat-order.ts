@@ -171,8 +171,10 @@ export async function getActiveOrderWithItems(
 }
 
 /**
- * Categories and available items (with their attached option groups) — what
- * can be ordered right now. Retired and sold-out items are left out.
+ * Categories and items (with their attached option groups) for the customer
+ * menu and staff order entry. Sold-out items are listed with
+ * `is_available: false` so the screens can show them as 売り切れ; ordering
+ * one is still rejected by addItemsToSeatOrder.
  */
 export async function fetchOrderableMenu(db: Database, storeId: string) {
   const [categories, items] = await Promise.all([
@@ -194,14 +196,10 @@ export async function fetchOrderableMenu(db: Database, storeId: string) {
         sort_order: schema.menuItems.sort_order,
         description: schema.menuItems.description,
         image_key: schema.menuItems.image_key,
+        is_available: schema.menuItems.is_available,
       })
       .from(schema.menuItems)
-      .where(
-        and(
-          eq(schema.menuItems.store_id, storeId),
-          eq(schema.menuItems.is_available, true),
-        ),
-      )
+      .where(eq(schema.menuItems.store_id, storeId))
       .orderBy(asc(schema.menuItems.sort_order)),
   ]);
   const optionGroupsByItemId = await fetchOptionGroupsForItems(

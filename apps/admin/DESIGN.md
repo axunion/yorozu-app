@@ -404,6 +404,21 @@ gap: var(--space-5);
 
 ---
 
+### Staff Order Entry (`StaffOrderEntry`)
+
+A dense picker for entering an order on a guest's behalf, grouped by
+category. Each item row shows name, price (`tabular-nums`), 「追加」
+(`primary`, `sm`) for an item without options, and 「詳細」 (`secondary`,
+`sm`) to open the inline `ItemPicker` panel.
+
+- **Sold out** (`is_available: false`): the row is listed, not hidden, so
+  staff can tell a guest it is off today. 「追加」 and 「詳細」 are replaced by
+  a 「売り切れ」 tag (12px / 600 / `#475569` on `#F8FAFC`, `1px solid
+  #CBD5E1`, `radius-sm`), and the name turns `#475569`. Neutral slate,
+  not a status colour: sold out is not an alert, warning or danger.
+
+---
+
 ### Checkout Card (`CheckoutPanel`)
 
 Mirrors the Order Card structure but uses Warning colours to signal "payment

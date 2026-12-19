@@ -20,6 +20,7 @@ describe("CategoryNav", () => {
         sort_order: 0,
         description: null,
         image_key: null,
+        is_available: true,
         option_groups: [],
       },
       {
@@ -30,6 +31,7 @@ describe("CategoryNav", () => {
         sort_order: 0,
         description: null,
         image_key: null,
+        is_available: true,
         option_groups: [],
       },
     ];
@@ -56,6 +58,7 @@ describe("CategoryNav", () => {
         sort_order: 0,
         description: null,
         image_key: null,
+        is_available: true,
         option_groups: [],
       },
       {
@@ -66,6 +69,7 @@ describe("CategoryNav", () => {
         sort_order: 1,
         description: null,
         image_key: null,
+        is_available: true,
         option_groups: [],
       },
     ];
@@ -90,6 +94,7 @@ describe("CategoryNav", () => {
         sort_order: 0,
         description: null,
         image_key: null,
+        is_available: true,
         option_groups: [],
       },
     ];
@@ -125,6 +130,7 @@ describe("CategoryNav", () => {
         sort_order: 0,
         description: null,
         image_key: null,
+        is_available: true,
         option_groups: [],
       },
       {
@@ -135,6 +141,7 @@ describe("CategoryNav", () => {
         sort_order: 0,
         description: null,
         image_key: null,
+        is_available: true,
         option_groups: [],
       },
     ];
@@ -166,6 +173,7 @@ describe("CategoryNav", () => {
           sort_order: 0,
           description: null,
           image_key: null,
+          is_available: true,
           option_groups: [],
         },
       ],

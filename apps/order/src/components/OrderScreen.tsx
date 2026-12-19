@@ -58,6 +58,8 @@ export type MenuItem = {
   sort_order: number;
   description: string | null;
   image_key: string | null;
+  /** False for a sold-out item: listed as 売り切れ, never orderable. */
+  is_available: boolean;
   option_groups: MenuItemOptionGroup[];
 };
 

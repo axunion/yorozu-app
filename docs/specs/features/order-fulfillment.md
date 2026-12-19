@@ -71,8 +71,8 @@ For guests without a smartphone or a spoken 「同じものをもう一つ」, s
 enter items from 「＋ 注文を入力」 above the board (both roles).
 
 - `GET /api/admin/orders/entry` returns the store's active seats and the
-  orderable menu in the customer bootstrap's shape (available items with
-  their option groups). It exists because `/api/seats` and `/api/menu`
+  menu in the customer bootstrap's shape (every item with its option
+  groups and `is_available`). It exists because `/api/seats` and `/api/menu`
   are owner-only.
 - `POST /api/admin/orders/seats/:seatId/items` takes the customer
   add-items body and runs the same shared code
@@ -83,7 +83,8 @@ enter items from 「＋ 注文を入力」 above the board (both roles).
   items without options add in one tap, 「詳細」 opens an inline panel for
   options, quantity and a note, and the picked lines (merged when
   identical, adjustable ±) are sent together to the chosen seat. The
-  customer's screen picks the items up on its next poll.
+  customer's screen picks the items up on its next poll. A sold-out item
+  is listed with a 「売り切れ」 tag in place of 「追加」/「詳細」.
 
 ### Staff calls (`/api/admin/calls`)
 

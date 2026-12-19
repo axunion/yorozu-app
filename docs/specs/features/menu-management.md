@@ -35,9 +35,10 @@ owner session (`requireOwner`; a staff session gets 403), except
 
 ### Availability toggle
 
-`is_available = false` (sold out / hidden) removes the item from the
-customer menu and blocks ordering it (409 with the item name), but keeps
-it visible in admin for re-enabling.
+`is_available = false` (sold out) keeps the item listed on the customer
+menu and in staff order entry with a 「売り切れ」 tag and no add control,
+and blocks ordering it (409 with the item name). It stays visible in admin
+for re-enabling.
 
 ### Item photos (`/api/menu/items/:id/image`, `/api/menu/images/:key`)
 
