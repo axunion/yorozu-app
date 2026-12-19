@@ -45,7 +45,8 @@ lost on reload, and lines with the same item, options and note merge.
   an item detail sheet (`ItemDetailSheet.tsx`) — a group with
   `max_select === 1` renders as radios (plus a "no selection" option when
   `min_select === 0`), otherwise as checkboxes disabled once `max_select`
-  is reached — plus a quantity stepper and a free-text note field
+  is reached; each option shows its price delta, 「+¥0」 when free — plus a
+  quantity stepper and a free-text note field
   (≤ 200 chars). Its footer (quantity, line total, 「カートに追加」) is
   pinned to the bottom of the sheet.
 - A fixed bottom bar (`BottomBar.tsx`) shows 「カートを見る（n点 ¥x）」 while
@@ -54,8 +55,11 @@ lost on reload, and lines with the same item, options and note merge.
   while the cart is empty, so unsent items can't be forgotten.
 - The cart review sheet (`CartSheet.tsx`) lists each line with a
   quantity stepper and 「削除」, then the total. 「注文を確定」 sends the
-  whole cart in one `POST /items` request. On success the cart clears and
-  a fixed toast shows 「注文しました！」; on failure the error stays in the
+  whole cart in one `POST /items` request. The sheet also notes
+  「注文後の変更は、店員にお声がけください」. On success the cart clears and an
+  order confirmation sheet (`OrderConfirmation.tsx`) shows
+  「ご注文を受け付けました」 with the seat name, 「注文内容を見る」 (scrolls to
+  the order summary) and 「メニューに戻る」; on failure the error stays in the
   sheet and the cart is kept, so the customer can remove the offending
   line and retry.
 - Once the order is `payment_requested`, every add button is disabled and

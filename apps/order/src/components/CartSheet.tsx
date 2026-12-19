@@ -132,6 +132,9 @@ export default function CartSheet(props: {
                   ¥{cartTotal(props.lines).toLocaleString()}
                 </span>
               </div>
+              <p class={styles.notice}>
+                注文後の変更は、店員にお声がけください
+              </p>
               <div class={styles.actions}>
                 <Button
                   type="button"

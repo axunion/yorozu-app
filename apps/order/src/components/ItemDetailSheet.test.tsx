@@ -47,6 +47,20 @@ const item: MenuItem = {
 // destructured queries (scoped to just its container).
 
 describe("ItemDetailSheet", () => {
+  it("shows +¥0 on an option that costs nothing", () => {
+    render(() => (
+      <ItemDetailSheet
+        item={item}
+        open={true}
+        onOpenChange={vi.fn()}
+        onAddToCart={vi.fn()}
+      />
+    ));
+
+    expect(screen.getByRole("radio", { name: "S +¥0" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "M +¥50" })).toBeTruthy();
+  });
+
   it("renders the item's name, description, and option groups", () => {
     render(() => (
       <ItemDetailSheet

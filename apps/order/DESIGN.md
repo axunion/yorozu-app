@@ -327,26 +327,40 @@ mobile-optimized layout.
 
 ---
 
-### Bottom Sheets (item detail, cart review)
+### Bottom Sheets (item detail, cart review, order confirmation)
 
 - Anchored to the bottom, max-height 85vh, level-3 shadow, `role="dialog"`.
-- Only the body scrolls; the footer (quantity, total and the submit button)
-  stays pinned to the bottom of the sheet, separated by a top border, so a
-  tall option list never pushes the submit button off-screen.
+- Item detail and cart review: only the body scrolls; the footer (quantity,
+  total and the submit button) stays pinned to the bottom of the sheet,
+  separated by a top border, so a tall option list never pushes the submit
+  button off-screen.
+- Item detail: every option shows its price delta, a free one as 「+¥0」, so
+  the customer sees it costs nothing rather than a blank.
 - Cart review: one row per line (name, options, note, line price, stepper,
-  「削除」), then the total and 「メニューに戻る」 / 「注文を確定」. Decreasing a
-  line below 1 removes it.
+  「削除」), then the total, the notice 「注文後の変更は、店員にお声がけください」
+  (12px / `#6E6258`; customers can't edit a sent order themselves), and
+  「メニューに戻る」 / 「注文を確定」. Decreasing a line below 1 removes it.
+- Order confirmation (`OrderConfirmation`): opens once the cart is sent, so
+  the customer knows the order went through. Centred text — 「ご注文を受け付
+  けました」 (20px / 600 / `#2B221C`), the seat name (16px / 500 /
+  `#C0552F`) and 「お料理ができ次第、お持ちします。」 (14px / `#6E6258`) — then
+  two stacked full-width 52px buttons: 「メニューに戻る」 (secondary; just
+  closes it), then 「注文内容を見る」 at the bottom (primary — the one filled
+  button, under the thumb that just tapped 「注文を確定」; closes the sheet and
+  scrolls to the order summary). It has no pinned footer: the sheet fits a
+  390×844 screen whole, and scrolls as one only at large text sizes.
 
 ---
 
 ### Toast
 
-Order feedback (「注文しました！」) appears in a toast anchored to the top
-edge of the bottom bar, so it is visible wherever the customer has scrolled
-and clears the bar whatever its height. Success colors (warning colors when
-unsent cart lines were dropped because the bill was requested elsewhere),
-level-2 shadow, `role="status"`, hidden after 4 seconds. Errors from
-sending the cart stay inside the cart review sheet, next to what caused them.
+A warning toast anchored to the top edge of the bottom bar, so it is visible
+wherever the customer has scrolled and clears the bar whatever its height.
+It is shown when unsent cart lines were dropped because the bill was
+requested elsewhere. Warning colors, level-2 shadow, `role="status"`, hidden
+after 4 seconds. A successful order gets the order confirmation sheet
+instead (see Bottom Sheets), and errors from sending the cart stay inside
+the cart review sheet, next to what caused them.
 
 ---
 

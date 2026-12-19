@@ -1,4 +1,4 @@
-import { render, screen } from "@solidjs/testing-library";
+import { render, screen, within } from "@solidjs/testing-library";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import OrderScreen from "./OrderScreen";
@@ -444,8 +444,14 @@ describe("OrderScreen", () => {
         { menu_item_id: "item2", quantity: 1, option_ids: [], note: null },
       ],
     });
-    expect((await screen.findByRole("status")).textContent).toContain(
-      "注文しました！",
+    expect(
+      await screen.findByRole("heading", { name: "ご注文を受け付けました" }),
+    ).toBeTruthy();
+    expect(screen.queryByText("注文しました！")).toBeNull();
+    await user.click(
+      within(
+        screen.getByRole("dialog", { name: "ご注文を受け付けました" }),
+      ).getByRole("button", { name: "メニューに戻る" }),
     );
     await findByRole("button", { name: /会計をお願いする/ });
   });

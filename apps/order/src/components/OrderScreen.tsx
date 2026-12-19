@@ -24,6 +24,7 @@ import CartSheet from "./CartSheet";
 import CategoryNav from "./CategoryNav";
 import Header from "./Header";
 import MenuList from "./MenuList";
+import OrderConfirmation from "./OrderConfirmation";
 import styles from "./OrderScreen.module.css";
 import OrderSummary, { ORDER_SUMMARY_ID } from "./OrderSummary";
 import type { ToastMessage } from "./Toast";
@@ -160,6 +161,7 @@ export default function OrderScreen(props: { seatToken: string }) {
   // request, so nothing reaches the kitchen without a review step.
   const [cart, setCart] = createSignal<CartLine[]>([]);
   const [cartOpen, setCartOpen] = createSignal(false);
+  const [confirmationOpen, setConfirmationOpen] = createSignal(false);
   const [toast, setToast] = createSignal<ToastMessage | null>(null);
   const locked = () => order()?.status === "payment_requested";
 
@@ -180,7 +182,6 @@ export default function OrderScreen(props: { seatToken: string }) {
     setCartOpen(false);
     showToast({
       text: "会計要求中のため、カートの商品は注文されませんでした。",
-      tone: "warning",
     });
   });
 
@@ -321,7 +322,7 @@ export default function OrderScreen(props: { seatToken: string }) {
       setOrderIfCurrent(seq, result.data.order);
     }
     setCart([]);
-    showToast({ text: "注文しました！", tone: "success" });
+    setConfirmationOpen(true);
     return { ok: true };
   }
 
@@ -412,6 +413,12 @@ export default function OrderScreen(props: { seatToken: string }) {
             setCart((lines) => setLineQuantity(lines, key, quantity))
           }
           onConfirm={handleConfirmCart}
+        />
+        <OrderConfirmation
+          open={confirmationOpen()}
+          seatName={seatName()}
+          onShowOrder={showOrderSummary}
+          onClose={() => setConfirmationOpen(false)}
         />
       </Show>
     </Show>

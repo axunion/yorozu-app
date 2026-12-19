@@ -9,10 +9,12 @@ import styles from "./ItemDetailSheet.module.css";
 import type { MenuItem, MenuItemOptionGroup } from "./OrderScreen";
 import QuantityStepper from "./QuantityStepper";
 
-/** Formats a price delta as a signed yen amount, or "" when it's 0. */
+/**
+ * Formats a price delta as a signed yen amount. A free option reads 「+¥0」,
+ * so the customer sees it costs nothing rather than an unexplained blank.
+ */
 function formatDelta(delta: number): string {
-  if (delta === 0) return "";
-  const sign = delta > 0 ? "+" : "-";
+  const sign = delta >= 0 ? "+" : "-";
   return `${sign}¥${Math.abs(delta).toLocaleString()}`;
 }
 
