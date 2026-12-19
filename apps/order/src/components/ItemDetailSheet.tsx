@@ -245,7 +245,7 @@ export default function ItemDetailSheet(props: {
                 </Button>
                 <Button
                   type="submit"
-                  class={styles.footerButton}
+                  class={styles.submitButton}
                   disabled={!allGroupsSatisfied()}
                 >
                   {`¥${(unitPrice() * quantity()).toLocaleString()} をカートに追加`}

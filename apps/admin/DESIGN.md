@@ -512,21 +512,25 @@ The menu list is a flat, border-driven layout optimised for scanning.
 - Category, sort order: 12px / `#94A3B8`
 - Description (only when set): 12px / `#94A3B8`, `white-space: pre-wrap`,
   under the header row
-- Availability switch (`AvailabilitySwitch`), in the header row: a `button`
+- Availability switch (`AvailabilitySwitch`), with the 編集 button at the
+  right end of the header row, so the switches line up down the list
+  whatever the name length: a `button`
   with `role="switch"`, `aria-checked` and the fixed name 「販売状況 {item}」.
   One click saves; there is no separate 保存. The hit area is at least
   `--touch-target-min` (40px) square, with a 36×20 track inside it
   (`radius-full`): on is `#16A34A` with the white thumb on the right, and off
   is `#475569` with the thumb on the left. Beside it, the text 「販売中」
   (12px / 600 / `#15803D`) or 「売り切れ」 (12px / 600 / `#475569`) states
-  the value, so it never relies on colour alone. Focus ring: 2px `#1D4ED8`.
+  the value, so it never relies on colour alone; the label is `min-width: 4em`
+  so the switch does not move when the value flips. Focus ring: 2px `#1D4ED8`.
 - Unavailable row: name and price turn `#475569`, and the thumbnail drops
   to `opacity: 0.6`. The switch and the row actions keep full contrast.
 - Per-row actions (image upload/change, image delete, delete):
   right-aligned action column, `flex-wrap: wrap`
 
 **Inline edit** ("編集" `ghost` Button toggles the header row into a
-form): name, price, category `Select`, availability checkbox, sort
+form): name, price, category `Select`, availability checkbox (「販売中」,
+the same word as the switch, as in the add form), sort
 order, and a description `textarea`, plus 保存/キャンセル — mirrors
 `SeatManager`'s rename-in-place pattern.
 

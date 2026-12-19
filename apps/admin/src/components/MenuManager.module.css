@@ -192,6 +192,15 @@
   flex: initial;
 }
 
+/* Pushed to the row's right edge so the switches line up down the list
+   whatever the name length. */
+.itemRowControls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
 .itemDescription {
   margin: 0;
   color: var(--color-subtle-foreground);

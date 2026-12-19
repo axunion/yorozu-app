@@ -536,7 +536,7 @@ export default function MenuManager() {
                 onChange={(e) => setItemIsAvailable(e.currentTarget.checked)}
                 disabled={itemSubmitting()}
               />
-              提供中
+              販売中
             </label>
           </div>
           <Field
@@ -607,20 +607,24 @@ export default function MenuManager() {
                               <span class={styles.itemCategory}>
                                 {itemCategoryName()}
                               </span>
-                              <AvailabilitySwitch
-                                itemId={item.id}
-                                itemName={item.name}
-                                available={item.is_available}
-                                onToggle={() => handleToggleAvailability(item)}
-                              />
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                aria-label={`商品を編集 ${item.name}`}
-                                onClick={() => startItemEdit(item)}
-                              >
-                                編集
-                              </Button>
+                              <div class={styles.itemRowControls}>
+                                <AvailabilitySwitch
+                                  itemId={item.id}
+                                  itemName={item.name}
+                                  available={item.is_available}
+                                  onToggle={() =>
+                                    handleToggleAvailability(item)
+                                  }
+                                />
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  aria-label={`商品を編集 ${item.name}`}
+                                  onClick={() => startItemEdit(item)}
+                                >
+                                  編集
+                                </Button>
+                              </div>
                             </div>
                             <Show when={item.description}>
                               <p class={styles.itemDescription}>
@@ -681,7 +685,7 @@ export default function MenuManager() {
                               }
                               disabled={itemUpdating()}
                             />
-                            提供中
+                            販売中
                           </label>
                           <input
                             type="number"

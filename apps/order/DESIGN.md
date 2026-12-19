@@ -336,6 +336,10 @@ mobile-optimized layout.
   button off-screen.
 - Item detail: every option shows its price delta, a free one as 「+¥0」, so
   the customer sees it costs nothing rather than a blank.
+  Option radios and checkboxes take the primary colour (`accent-color`
+  `#C0552F`). The footer has two rows: the quantity stepper with 「キャンセル」
+  (secondary) on the right, then 「¥x をカートに追加」 (primary, full width,
+  52px) under the thumb.
 - Cart review: one row per line (name, options, note, line price, stepper,
   「削除」), then the total, the notice 「注文後の変更は、店員にお声がけください」
   (12px / `#6E6258`; customers can't edit a sent order themselves), and

@@ -64,6 +64,9 @@
   font-size: var(--text-xs);
   font-weight: var(--font-semibold);
   white-space: nowrap;
+  /* Room for the longer 売り切れ, so the switch stays put when the value
+     flips and lines up across rows. */
+  min-width: 4em;
 }
 
 .labelOn {
