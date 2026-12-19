@@ -479,6 +479,52 @@ black to keep elevation consistent with the earth-tone palette.
 
 ## 7. Do's and Don'ts
 
+### Shared rules (order system: `apps/order` and `apps/admin`)
+
+These apply to both apps alike; `apps/admin/DESIGN.md` carries the same text, so
+edit both together.
+
+**State is shown in text, not by colour alone.** A status has a written label
+next to (or instead of) its colour, tint or opacity: the 新規注文 / 会計要求中 /
+取消済み badges, the 販売中 / 売り切れ text beside the admin availability
+switch, the 売り切れ label on a sold-out menu row, the line labels in the
+customer's order summary. Muting (opacity, grey text) is a secondary cue.
+One exception: a served line on the admin order board carries no state label;
+it is dimmed and its button reads 「提供取消」, so the action names the state.
+
+**The same order state, as each app names it.** The customer and the staff
+see one order from different sides, so the labels differ:
+
+| Data state | `apps/order` (customer) | `apps/admin` (staff) |
+|---|---|---|
+| `orders.status = open`, with items | bottom bar 「注文済み ¥x」 | card badge 「新規注文」 (alert orange; shown on every `open` order) |
+| `orders.status = payment_requested` | 「注文済み ¥x」 plus 「会計をお待ちください。スタッフが参ります。」 | card badge 「会計要求中」 (warning amber) |
+| `order_items.status = ordered` | line label 「注文済み」 | the line's 「提供済み」 action button (`success`) |
+| `order_items.status = served` | line label 「提供済み」 | line dimmed (`opacity: 0.5`) with a 「提供取消」 action |
+| `order_items.status = cancelled` | line label 「取消済み」 | badge 「取消済み」 (danger) |
+
+So the customer's 「注文済み ¥x」 is the staff's 「新規注文」 card. 「提供済み」
+is not the same on both sides: for the customer it labels a served line, for
+the staff it is the button on a line not yet served. Only 「取消済み」 reads the
+same in both apps.
+
+**One filled main action per screen or sheet** (`primary`, or `success` where
+the action completes something), e.g. order: 「注文を確定」 in the cart,
+「注文内容を見る」 in the confirmation, the bottom bar's one CTA. Exceptions,
+each one filled button per unit rather than per screen:
+
+- a per-row or per-card next action repeated down a list (order:
+  「カートに追加」 / 「オプションを選ぶ」 on each menu row; admin: 「提供済み」 on
+  each order line, 「追加」 on each staff-order-entry row, 「会計完了」 on each
+  checkout card);
+- in admin, the submit of each independent form on a management page (e.g.
+  MenuManager's 「カテゴリを追加」 and 「商品を追加」);
+- in admin, the selected option of a toggle group (`aria-pressed="true"`), which
+  is filled `primary` to show the selection (the checkout payment method, the
+  reports range).
+
+Everything else is secondary, ghost or danger.
+
 ### Do
 
 - **Use terracotta (`#C0552F`) for per-item add-to-cart CTAs.** The add
