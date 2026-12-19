@@ -7,7 +7,7 @@ import {
   UpdateItemInput,
 } from "@yorozu/core";
 import { createDb, type Database, schema } from "@yorozu/db";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, type SQLWrapper } from "drizzle-orm";
 import { Hono } from "hono";
 import { type AuthEnv, requireOwner, requireStore } from "../middleware";
 import { bodyValidator } from "../validator";
@@ -115,13 +115,16 @@ async function validateOptionGroupIds(
   return undefined;
 }
 
-/** Fetches attached option_group_ids for each item id, grouped by menu_item_id. */
+/**
+ * Fetches attached option_group_ids for each item id, grouped by menu_item_id.
+ * Pass a subquery rather than a list for a whole store's items: D1 caps a
+ * query at 100 bound parameters.
+ */
 async function fetchOptionGroupIdsByItemId(
   db: Database,
-  itemIds: string[],
+  itemIds: string[] | SQLWrapper,
 ): Promise<Map<string, string[]>> {
   const map = new Map<string, string[]>();
-  if (itemIds.length === 0) return map;
   const rows = await db
     .select({
       menu_item_id: schema.menuItemOptionGroups.menu_item_id,
@@ -293,7 +296,10 @@ export const menuRouter = new Hono<AuthEnv>()
       .orderBy(asc(schema.menuItems.sort_order));
     const groupIdsByItem = await fetchOptionGroupIdsByItemId(
       db,
-      rows.map((row) => row.id),
+      db
+        .select({ id: schema.menuItems.id })
+        .from(schema.menuItems)
+        .where(eq(schema.menuItems.store_id, storeId)),
     );
     return c.json({
       data: rows.map((row) => ({

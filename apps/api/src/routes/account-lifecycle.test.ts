@@ -737,6 +737,59 @@ describe("DELETE /api/stores/me", () => {
     expect(menuItemOptionGroupRows).toHaveLength(0);
   });
 
+  it("exports and deletes a store with a menu of 100+ items", async () => {
+    const storeName = `Delete Large Menu ${crypto.randomUUID()}`;
+    const { session_token: token } = await seedStore(storeName);
+    const created = await Promise.all(
+      Array.from({ length: 105 }, (_, i) =>
+        app.request(
+          "/api/menu/items",
+          withAuth(token, jsonInit("POST", { name: `商品${i}`, price: 500 })),
+          env,
+        ),
+      ),
+    );
+    expect(created.every((res) => res.status === 201)).toBe(true);
+    const lastItem = (
+      (await (created[104] as Response).json()) as { data: { id: string } }
+    ).data;
+    const groupRes = await app.request(
+      "/api/menu/option-groups",
+      withAuth(token, jsonInit("POST", { name: "Size" })),
+      env,
+    );
+    const group = ((await groupRes.json()) as { data: { id: string } }).data;
+    await app.request(
+      `/api/menu/items/${lastItem.id}`,
+      withAuth(
+        token,
+        jsonInit("PATCH", {
+          name: "商品104",
+          price: 500,
+          is_available: true,
+          option_group_ids: [group.id],
+        }),
+      ),
+      env,
+    );
+
+    // D1 binds at most 100 parameters per query, so the export must not
+    // bind one parameter per menu item.
+    const res = await app.request(
+      "/api/stores/me",
+      withAuth(token, jsonInit("DELETE", { confirm_name: storeName })),
+      env,
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      data: { export: Record<string, unknown[]> };
+    };
+    expect(body.data.export.menu_items).toHaveLength(105);
+    expect(body.data.export.menu_item_option_groups).toMatchObject([
+      { menu_item_id: lastItem.id, group_id: group.id },
+    ]);
+  });
+
   it("does not affect a second store's data (tenant isolation)", async () => {
     const storeAName = `Delete Isolation A ${crypto.randomUUID()}`;
     const storeA = await seedStore(storeAName);

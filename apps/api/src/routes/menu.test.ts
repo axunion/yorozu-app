@@ -188,6 +188,42 @@ describe("Menu item option group attachment", () => {
     expect(body.data.option_group_ids).toEqual([]);
   });
 
+  it("lists a menu of 100+ items with each item's attached groups on GET /api/menu/items", async () => {
+    const { session_token: token } = await seedStore(
+      `Large Menu Groups ${crypto.randomUUID()}`,
+    );
+    const itemIds = await Promise.all(
+      Array.from({ length: 105 }, (_, i) => createItem(token, `商品${i}`)),
+    );
+    const groupId = await createGroup(token, "Size");
+    // D1 binds at most 100 parameters per query, so this item's group only
+    // arrives if the lookup doesn't bind one parameter per item.
+    const lateItemId = itemIds[104] as string;
+    await app.request(
+      `/api/menu/items/${lateItemId}`,
+      withAuth(
+        token,
+        jsonInit("PATCH", {
+          name: "商品104",
+          price: 500,
+          is_available: true,
+          option_group_ids: [groupId],
+        }),
+      ),
+      env,
+    );
+
+    const res = await app.request("/api/menu/items", withAuth(token, {}), env);
+    expect(res.status).toBe(200);
+    const { data } = (await res.json()) as {
+      data: { id: string; option_group_ids: string[] }[];
+    };
+    expect(data).toHaveLength(105);
+    expect(data.find(({ id }) => id === lateItemId)?.option_group_ids).toEqual([
+      groupId,
+    ]);
+  });
+
   it("attaches groups via PATCH and reflects them on GET /api/menu/items", async () => {
     const { session_token: token } = await seedStore(
       `Attach Groups ${crypto.randomUUID()}`,
