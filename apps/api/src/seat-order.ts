@@ -36,6 +36,21 @@ type MenuItemOptionGroupPayload = {
 };
 
 /**
+ * D1 caps a query at 100 bound parameters, and the option-group lookups bind
+ * one per id plus the store. A menu of 100+ items (sold-out ones included)
+ * would otherwise turn the customer menu and staff order entry into a 500.
+ */
+const IDS_PER_QUERY = 90;
+
+function chunkIds(ids: string[]): string[][] {
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += IDS_PER_QUERY) {
+    chunks.push(ids.slice(i, i + IDS_PER_QUERY));
+  }
+  return chunks;
+}
+
+/**
  * Fetches the option groups (with their options) attached to each of the
  * given menu items, for embedding in the customer bootstrap response.
  * Only what's attached to at least one of these items is fetched, so the
@@ -49,40 +64,54 @@ async function fetchOptionGroupsForItems(
   const result = new Map<string, MenuItemOptionGroupPayload[]>();
   if (menuItemIds.length === 0) return result;
 
-  const attachedRows = await db
-    .select({
-      menu_item_id: schema.menuItemOptionGroups.menu_item_id,
-      attach_sort_order: schema.menuItemOptionGroups.sort_order,
-      group_id: schema.optionGroups.id,
-      group_name: schema.optionGroups.name,
-      min_select: schema.optionGroups.min_select,
-      max_select: schema.optionGroups.max_select,
-    })
-    .from(schema.menuItemOptionGroups)
-    .innerJoin(
-      schema.optionGroups,
-      eq(schema.menuItemOptionGroups.group_id, schema.optionGroups.id),
-    )
-    .where(
-      and(
-        inArray(schema.menuItemOptionGroups.menu_item_id, menuItemIds),
-        eq(schema.optionGroups.store_id, storeId),
+  // Each chunk holds every row of its items (or groups), so the per-item and
+  // per-group sort order survives concatenating the chunks.
+  const attachedRows = (
+    await Promise.all(
+      chunkIds(menuItemIds).map((chunk) =>
+        db
+          .select({
+            menu_item_id: schema.menuItemOptionGroups.menu_item_id,
+            attach_sort_order: schema.menuItemOptionGroups.sort_order,
+            group_id: schema.optionGroups.id,
+            group_name: schema.optionGroups.name,
+            min_select: schema.optionGroups.min_select,
+            max_select: schema.optionGroups.max_select,
+          })
+          .from(schema.menuItemOptionGroups)
+          .innerJoin(
+            schema.optionGroups,
+            eq(schema.menuItemOptionGroups.group_id, schema.optionGroups.id),
+          )
+          .where(
+            and(
+              inArray(schema.menuItemOptionGroups.menu_item_id, chunk),
+              eq(schema.optionGroups.store_id, storeId),
+            ),
+          )
+          .orderBy(asc(schema.menuItemOptionGroups.sort_order)),
       ),
     )
-    .orderBy(asc(schema.menuItemOptionGroups.sort_order));
+  ).flat();
   if (attachedRows.length === 0) return result;
 
   const groupIds = [...new Set(attachedRows.map((row) => row.group_id))];
-  const optionRows = await db
-    .select()
-    .from(schema.options)
-    .where(
-      and(
-        inArray(schema.options.group_id, groupIds),
-        eq(schema.options.store_id, storeId),
+  const optionRows = (
+    await Promise.all(
+      chunkIds(groupIds).map((chunk) =>
+        db
+          .select()
+          .from(schema.options)
+          .where(
+            and(
+              inArray(schema.options.group_id, chunk),
+              eq(schema.options.store_id, storeId),
+            ),
+          )
+          .orderBy(asc(schema.options.sort_order)),
       ),
     )
-    .orderBy(asc(schema.options.sort_order));
+  ).flat();
   const optionsByGroupId = new Map<string, typeof optionRows>();
   for (const option of optionRows) {
     const list = optionsByGroupId.get(option.group_id) ?? [];
