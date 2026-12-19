@@ -953,4 +953,62 @@ describe("MenuManager option group attachment", () => {
       }),
     );
   });
+
+  it("toggles availability from a labelled switch on each item row", async () => {
+    const user = userEvent.setup();
+    const item = {
+      id: "i-switch",
+      name: "Hojicha",
+      price: 550,
+      is_available: true,
+      category_id: null,
+      sort_order: 0,
+      store_id: "s1",
+      description: null,
+      image_key: null,
+      option_group_ids: [],
+    };
+    const fetchMock = mockFetch([
+      { url: "/api/menu/categories", method: "GET", json: { data: [] } },
+      { url: "/api/menu/items", method: "GET", json: { data: [item] } },
+      {
+        url: "/api/menu/items/i-switch",
+        method: "PATCH",
+        json: { data: { ...item, is_available: false } },
+      },
+    ]);
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(() => <MenuManager />);
+    const toggle = await screen.findByRole("switch", {
+      name: "販売状況 Hojicha",
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText("販売中")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "停止" })).toBeNull();
+
+    await user.click(toggle);
+
+    const patch = fetchMock.mock.calls.find(
+      ([, init]) => (init as RequestInit | undefined)?.method === "PATCH",
+    );
+    expect(patch?.[0]).toBe("/api/menu/items/i-switch");
+    expect(JSON.parse(String(patch?.[1]?.body))).toMatchObject({
+      is_available: false,
+    });
+    await vi.waitFor(() => {
+      expect(
+        screen
+          .getByRole("switch", { name: "販売状況 Hojicha" })
+          .getAttribute("aria-checked"),
+      ).toBe("false");
+    });
+    // The row is rebuilt for the updated item; focus follows to its switch so
+    // a keyboard user can keep toggling.
+    expect(document.activeElement).toBe(
+      screen.getByRole("switch", { name: "販売状況 Hojicha" }),
+    );
+    expect(screen.getByText("売り切れ")).toBeTruthy();
+    expect(screen.queryByText("販売中")).toBeNull();
+  });
 });

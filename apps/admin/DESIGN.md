@@ -383,6 +383,12 @@ their visual state must communicate urgency instantly.
   instead of being squeezed into a narrow column
 - Quantity (`× N`): 14px / `#475569` / `tabular-nums`
 - Line price: 14px / 600 / `#0F172A` / `tabular-nums` / `text-align: right`
+- Note (ご要望, only when set): a full-width block under the item, on
+  `#EFF4FF` (Primary Subtle), `radius-sm`, padding 4px 8px. A 「ご要望：」 label
+  (12px / 700 / `#1E3A8A`) comes first, then the note (14px / 500 /
+  `#0F172A`). The blue tint stays clear of the alert orange that means
+  "new order", and the label states what the block is rather than relying
+  on the tint.
 - `ordered` state: "提供済み" button (`success` variant / `sm` size) +
   "取消" `ConfirmDialog` (`danger` variant / `sm` size)
 - **Served state:** `opacity: 0.5` on the entire item row; "提供済み"
@@ -485,8 +491,6 @@ Pill-shaped inline labels. Always paired with clear text — never colour alone.
 | New order | 新規注文 | `#FFEDD5` | `#C2410C` | `#FB923C` |
 | Payment requested | 会計要求中 | `#FFFBEB` | `#B45309` | `#FCD34D` |
 | Served | 提供済み | `#ECFDF3` | `#15803D` | `#86EFAC` |
-| Available | 販売中 | `#ECFDF3` | `#15803D` | `#86EFAC` |
-| Unavailable | 品切れ | `#FEF2F2` | `#DC2626` | `#FCA5A5` |
 | Cancelled | 取消済み | `#FEF2F2` | `#DC2626` | `#FCA5A5` |
 
 All badges: 12px / 600 / `border-radius: radius-full` / padding `4px 8px`.
@@ -509,10 +513,18 @@ The menu list is a flat, border-driven layout optimised for scanning.
 - Category, sort order: 12px / `#94A3B8`
 - Description (only when set): 12px / `#94A3B8`, `white-space: pre-wrap`,
   under the header row
-- Status badge: see §4 Status Badges
-- Unavailable row: `opacity: 0.6`
-- Per-row actions (停止/再開, image upload/change, image delete,
-  delete): right-aligned action column, `flex-wrap: wrap`
+- Availability switch (`AvailabilitySwitch`), in the header row: a `button`
+  with `role="switch"`, `aria-checked` and the fixed name 「販売状況 {item}」.
+  One click saves; there is no separate 保存. The hit area is at least
+  `--touch-target-min` (40px) square, with a 36×20 track inside it
+  (`radius-full`): on is `#16A34A` with the white thumb on the right, and off
+  is `#475569` with the thumb on the left. Beside it, the text 「販売中」
+  (12px / 600 / `#15803D`) or 「売り切れ」 (12px / 600 / `#475569`) states
+  the value, so it never relies on colour alone. Focus ring: 2px `#1D4ED8`.
+- Unavailable row: name and price turn `#475569`, and the thumbnail drops
+  to `opacity: 0.6`. The switch and the row actions keep full contrast.
+- Per-row actions (image upload/change, image delete, delete):
+  right-aligned action column, `flex-wrap: wrap`
 
 **Inline edit** ("編集" `ghost` Button toggles the header row into a
 form): name, price, category `Select`, availability checkbox, sort

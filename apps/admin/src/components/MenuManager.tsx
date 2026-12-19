@@ -2,8 +2,8 @@ import { apiFetch, jsonFetch, menuImageUrl } from "@yorozu/core/client";
 import { Button, ConfirmDialog, ErrorAlert, Field, Select } from "@yorozu/ui";
 import { createSignal, For, onMount, Show } from "solid-js";
 import { downscaleImage } from "../lib/downscaleImage";
+import AvailabilitySwitch from "./AvailabilitySwitch";
 import styles from "./MenuManager.module.css";
-import StatusBadge from "./StatusBadge";
 
 type Category = {
   id: string;
@@ -252,7 +252,15 @@ export default function MenuManager() {
       return;
     }
     const updated = result.data;
+    const switchSelector = `[role="switch"][data-item-id="${item.id}"]`;
+    const hadFocus = document.activeElement?.matches(switchSelector) ?? false;
     setItems((prev) => prev.map((i) => (i.id === item.id ? updated : i)));
+    // <For> rebuilds the row for the new object, so a keyboard user's focus
+    // would drop to <body>; hand it to the new switch, which also makes
+    // screen readers announce its new state.
+    if (hadFocus) {
+      document.querySelector<HTMLElement>(switchSelector)?.focus();
+    }
   };
 
   const startItemEdit = async (item: Item) => {
@@ -599,11 +607,12 @@ export default function MenuManager() {
                               <span class={styles.itemCategory}>
                                 {itemCategoryName()}
                               </span>
-                              <StatusBadge
-                                tone={item.is_available ? "success" : "danger"}
-                              >
-                                {item.is_available ? "販売中" : "品切れ"}
-                              </StatusBadge>
+                              <AvailabilitySwitch
+                                itemId={item.id}
+                                itemName={item.name}
+                                available={item.is_available}
+                                onToggle={() => handleToggleAvailability(item)}
+                              />
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -743,13 +752,6 @@ export default function MenuManager() {
                       </Show>
                     </div>
                     <div class={styles.itemActions}>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => handleToggleAvailability(item)}
-                      >
-                        {item.is_available ? "停止" : "再開"}
-                      </Button>
                       <label class={styles.imageUploadLabel}>
                         {uploadingImageIds()[item.id]
                           ? "アップロード中..."

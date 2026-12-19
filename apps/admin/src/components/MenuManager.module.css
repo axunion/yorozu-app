@@ -118,10 +118,6 @@
   font-size: var(--text-sm);
 }
 
-.menuListItemUnavailable {
-  opacity: 0.6;
-}
-
 .itemName {
   font-weight: var(--font-medium);
   flex: 1;
@@ -164,6 +160,17 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* Sold out: mute the item itself, not the whole row — the availability
+   switch and its 売り切れ label must stay at full contrast. */
+.menuListItemUnavailable .itemName,
+.menuListItemUnavailable .itemPrice {
+  color: var(--color-muted-foreground);
+}
+
+.menuListItemUnavailable .itemThumb {
+  opacity: 0.6;
 }
 
 .itemInfo {

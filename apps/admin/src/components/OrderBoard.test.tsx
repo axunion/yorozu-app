@@ -521,7 +521,9 @@ describe("OrderBoard", () => {
     const { findByText } = render(() => <OrderBoard />);
     await findByText(/大盛り/);
     await findByText(/\+¥100/);
-    await findByText("ネギ抜き");
+    const note = await findByText("ネギ抜き");
+    // Labelled as the customer's request, not just styled.
+    expect(note.closest("p")?.textContent).toBe("ご要望：ネギ抜き");
   });
 
   it("renders a zero-delta option's name without a parenthesized amount", async () => {

@@ -38,7 +38,8 @@ owner session (`requireOwner`; a staff session gets 403), except
 `is_available = false` (sold out) keeps the item listed on the customer
 menu and in staff order entry with a 「売り切れ」 tag and no add control,
 and blocks ordering it (409 with the item name). It stays visible in admin
-for re-enabling.
+for re-enabling. The admin menu list flips it in one click from a
+「販売中」/「売り切れ」 switch on each row (`AvailabilitySwitch.tsx`).
 
 ### Item photos (`/api/menu/items/:id/image`, `/api/menu/images/:key`)
 

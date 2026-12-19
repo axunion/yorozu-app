@@ -509,7 +509,12 @@ export default function OrderBoard() {
                           </ul>
                         </Show>
                         <Show when={item.note}>
-                          <p class={styles.orderItemNote}>{item.note}</p>
+                          <p class={styles.orderItemNote}>
+                            <span class={styles.orderItemNoteLabel}>
+                              ご要望：
+                            </span>
+                            {item.note}
+                          </p>
                         </Show>
                       </li>
                     )}
