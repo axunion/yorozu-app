@@ -7,7 +7,7 @@
 >
 > **Scope:** `apps/order` only. See `apps/admin/DESIGN.md` and
 > `apps/shift/DESIGN.md` for the others (`apps/signup` has no design doc). For component
-> ownership rules see [§10 Component Ownership Policy](#10-component-ownership-policy).
+> ownership rules see [§9 Component Ownership Policy](#9-component-ownership-policy).
 
 ---
 
@@ -529,71 +529,7 @@ to avoid overlap with the iPhone home indicator.
 
 ---
 
-## 9. Agent Prompt Guide
-
-> **Note:** Hex values below are for specification reference only. In actual
-> CSS implementation, use CSS custom properties (`var(--color-*)`, etc.) as
-> instructed in §2 and §4 — never hardcode hex. This prompt guide is a
-> communication aid, not a CSS template.
-
-### Quick reference
-
-```
-Primary:          #C0552F  (Terracotta)
-Primary Hover:    #A2441F
-Primary Subtle:   #F7ECE4  (Sand)
-Accent:           #D89A4E  (Honey Ochre)
-Background:       #FAF6F1  (Warm Ivory)
-Surface:          #FFFFFF
-Text Primary:     #2B221C  (Espresso)
-Text Muted:       #6E6258  (Warm Taupe)
-Border:           #E7DED4
-Success FG:       #5C6B2E  (Olive)
-Success BG:       #F2F3E6
-Danger FG:        #9E3318  (Deep Rust)
-Danger BG:        #FBEDE7
-Warning FG:       #8A5A12  (Mustard)
-Warning BG:       #FBF1DC
-
-Font stack: system-ui, "Hiragino Sans", "Hiragino Kaku Gothic ProN",
-            "Noto Sans JP", Meiryo, sans-serif
-Body:        16px / line-height 1.6
-Button radius: 8px (md) — pill (9999px) for category chips only
-Touch target:  44px minimum
-```
-
-### Prompt template
-
-```
-Implement a UI screen following the yorozu-app apps/order design system.
-
-Colors:
-  Primary CTA:   #C0552F (terracotta)
-  Accent:        #D89A4E (honey ochre)
-  Text:          #2B221C (espresso)
-  Page BG:       #FAF6F1 (warm ivory)
-  Success:       fg #5C6B2E / bg #F2F3E6 (olive/sage)
-  Danger:        fg #9E3318 / bg #FBEDE7 (deep rust)
-  — No green or red hex values anywhere —
-
-Font: system-ui, "Hiragino Sans", "Hiragino Kaku Gothic ProN",
-      "Noto Sans JP", Meiryo, sans-serif
-Body: 16px / line-height: 1.6
-
-Button radius: border-radius: 8px (category chips only: 9999px)
-Touch targets: 44px minimum (stepper buttons included)
-Input font: 16px minimum (prevents iOS Safari auto-zoom)
-
-Card: background #FFFFFF / border 1px solid #E7DED4 / radius 12px /
-      shadow 0 2px 8px rgba(43,34,28,0.06)
-Sticky header: background #C0552F / text #FFFFFF
-Category chip (active):   background #C0552F / text #FFFFFF / radius 9999px
-Category chip (inactive): background #FFFFFF / border 1px solid #E7DED4 / radius 9999px
-```
-
----
-
-## 10. Component Ownership Policy
+## 9. Component Ownership Policy
 
 ### Policy
 
@@ -601,16 +537,6 @@ Category chip (inactive): background #FFFFFF / border 1px solid #E7DED4 / radius
 `apps/shift`: the customer-facing design has its own requirements, and sharing
 components would constrain either side. The policy, and what does and does not
 belong in `@yorozu/ui`, are defined once in
-[apps/admin/DESIGN.md § 10](../admin/DESIGN.md#10-component-ownership-policy);
+[apps/admin/DESIGN.md § 9](../admin/DESIGN.md#9-component-ownership-policy);
 it applies here unchanged. Order-specific components (e.g. `MenuList`,
 `OrderSummary`) and visual decisions (e.g. the header colour) stay in this app.
-
-### Implementation guidelines
-
-- New components start inside the app's own `src/components/`.
-- Consider promoting to `@yorozu/ui` only when three or more apps need
-  near-identical logic and structure.
-- When promoting, keep the API generic and lean on design tokens rather than
-  hardcoded values.
-- If the apps/order design spec diverges from an `@yorozu/ui` primitive's
-  defaults, wrap it locally rather than modifying the primitive.

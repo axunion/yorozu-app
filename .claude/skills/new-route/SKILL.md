@@ -14,12 +14,12 @@ router setup, validation, DB access, the response shape and the auth patterns. B
 - Pass `201` as the second argument to `c.json` for creates
 
 **Test file** (`apps/api/src/routes/<name>.test.ts`):
-- Follow the Workers runtime test conventions in `.claude/rules/testing.md` (reference
+- Follow the Workers runtime test conventions in `.claude/rules/test-conventions.md` (reference
   import, `env` binding, `../test-helpers`, `crypto.randomUUID()` seeds)
 
 ## Security checklist (tenant isolation)
 
-The rules live only in `.claude/agents/tenant-security-reviewer.md` (section 1: a
+The rules live in `.claude/agents/reviewer.md` § Project-specific checks (a
 `store_id` filter on every tenant query, 404 never 403 on a cross-tenant id, auth
 middleware on every route) — read it before writing the route. What this skill adds:
 

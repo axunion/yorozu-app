@@ -7,7 +7,7 @@
 >
 > **Scope:** `apps/admin` only. `apps/order` and `apps/shift` have their own
 > `DESIGN.md`; `apps/signup` has none. For component ownership rules see
-> [§10 Component Ownership Policy](#10-component-ownership-policy).
+> [§9 Component Ownership Policy](#9-component-ownership-policy).
 
 ---
 
@@ -809,85 +809,7 @@ grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
 
 ---
 
-## 9. Agent Prompt Guide
-
-> **Note:** Hex values below are for specification reference only. In actual
-> CSS implementation, use CSS custom properties (`var(--color-*)`, etc.) as
-> instructed in §2 and §4 — never hardcode hex. This prompt guide is a
-> communication aid, not a CSS template.
-
-### Quick reference
-
-```
-Primary:              #1D4ED8  (Professional Deep Blue)
-Primary Hover:        #1E40AF
-Primary Subtle:       #EFF4FF
-
-Canvas (Background):  #EEF1F6  (Cool Slate — not pure white)
-Surface:              #FFFFFF
-Surface Alt:          #F8FAFC
-Text Primary:         #0F172A  (Slate-900, ~17:1 AAA)
-Text Muted:           #475569
-Text Subtle:          #94A3B8
-Border:               #CBD5E1
-Input Border:         #B8C2D0
-
-Alert (new orders):   solid #EA580C / bg #FFEDD5 / border #FB923C / fg #C2410C
-Warning (pay req):    solid #D97706 / bg #FFFBEB / border #FCD34D / fg #B45309
-Danger (delete only): solid #DC2626 (hover fill) / bg #FEF2F2 / border #FCA5A5
-Success (served):     solid #16A34A / hover #15803D / bg #ECFDF3 / border #86EFAC / fg #15803D
-
-Font stack: system-ui, "Hiragino Sans", "Hiragino Kaku Gothic ProN",
-            "Noto Sans JP", Meiryo, sans-serif
-Body: 15px / line-height 1.6
-Seat name in order card: 18px / font-weight 700 (--font-bold)
-Numerics: font-variant-numeric: tabular-nums
-Button radius: 8px (md) — badges/pills only: 9999px (radius-full)
-```
-
-### Prompt template
-
-```
-Implement an admin UI screen following the yorozu-app apps/admin design system.
-The admin app uses a professional, high-contrast desktop palette.
-
-Colors (use var(--color-*) in CSS — hex shown for reference only):
-  Canvas:      #EEF1F6  (page background — cool gray, not pure white)
-  Surface:     #FFFFFF  (cards / panels)
-  Text:        #0F172A  (primary body text)
-  Primary:     #1D4ED8  (header, primary buttons)
-
-  Alert (new/unserved orders — orange, status only):
-    bg #FFEDD5 / border-left 4px solid #EA580C / badge fg #C2410C
-  Warning (payment requested — amber, status only):
-    bg #FFFBEB / border-left 4px solid #D97706 / badge fg #B45309
-  Danger (delete actions — red, never status):
-    button bg #FEF2F2 / fg #DC2626 / hover fills solid #DC2626
-  Success (served / available — green):
-    button solid #16A34A / badge bg #ECFDF3 / fg #15803D
-
-Font: system-ui, "Hiragino Sans", "Hiragino Kaku Gothic ProN",
-      "Noto Sans JP", Meiryo, sans-serif
-Body: 15px / line-height 1.6
-Seat names: 18px / font-weight 700
-Prices/quantities: font-variant-numeric: tabular-nums
-
-Order card (new/unserved):
-  background #FFEDD5 / border-left 4px solid #EA580C / radius 12px / padding 20px 24px
-  Pulse dot: 8px circle filled #EA580C before seat name (suppress if prefers-reduced-motion)
-Order card (payment requested):
-  background #FFFBEB / border-left 4px solid #D97706
-Order grid: display grid / grid-template-columns repeat(auto-fill, minmax(320px, 1fr))
-
-Button radius: 8px (md) — no pill shapes on buttons
-Status badge radius: 9999px (radius-full)
-Header: background #1D4ED8 / text #FFFFFF / sticky top / full viewport width
-  (inner content wrapper max-width: 960px, margin: auto)
-```
-
----
-
-## 10. Component Ownership Policy
+## 9. Component Ownership Policy
 
 ### Policy
 
@@ -934,7 +856,7 @@ admin tokens; the hex values in §2 are the design reference for it.
   near-identical logic and structure with a generic, token-driven API.
 - When promoting, keep the API generic and lean on design tokens rather than
   hardcoded values so each app can theme it independently.
-- Existing `@yorozu/ui` primitives (`Button`, `Card`, `Field`, `Select`,
-  `ConfirmDialog`, `ErrorAlert`) are general-purpose building blocks. If the
+- Existing `@yorozu/ui` primitives (`Button`, `Card`, `CodeEntryForm`, `Field`,
+  `Select`, `ConfirmDialog`, `ErrorAlert`) are general-purpose building blocks. If the
   admin design spec diverges from a primitive's defaults, wrap it locally
   rather than modifying the shared primitive.

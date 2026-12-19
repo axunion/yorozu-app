@@ -132,8 +132,8 @@ takes roughly a minute for all three specs.
   form): reaching them needs a `shift` subscription, which no API grants —
   only a direct database write does, and the suite deliberately holds no
   database machinery.
-- Visual regression / screenshot diffing (that's the `inspector` agent's
-  per-change job, and it is deliberately not automated here).
+- Visual regression / screenshot diffing (rendered UI is checked per change
+  from screenshots, and it is deliberately not automated here).
 - Load/performance testing.
 
 ## Not in CI yet

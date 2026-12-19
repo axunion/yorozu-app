@@ -6,8 +6,8 @@ disable-model-invocation: true
 
 ## Tenant isolation checklist (before generating SQL)
 
-This is the quick pass for schema changes; the full audit is
-`.claude/agents/tenant-security-reviewer.md`, which owns the tenant-isolation rules.
+This is the quick pass for schema changes; the full rules are in
+`.claude/agents/reviewer.md` § Project-specific checks.
 
 If the schema change adds a tenant-scoped table, verify in `packages/db/src/schema.ts`:
 

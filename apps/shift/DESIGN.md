@@ -167,7 +167,7 @@ it deliberately is not.
 
 Token overrides belong in `src/styles/shift-tokens.css`, imported only from
 `src/main.tsx`; that file is the canonical token list. The shared policy is in
-[apps/admin/DESIGN.md § 10](../admin/DESIGN.md#10-component-ownership-policy).
+[apps/admin/DESIGN.md § 9](../admin/DESIGN.md#9-component-ownership-policy).
 
 ## 11. Screens
 

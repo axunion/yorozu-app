@@ -36,8 +36,8 @@ paths:
 
 | Route type | Auth mechanism |
 |---|---|
-| Admin (menu, seats, orders, payments) | `session_token` HttpOnly cookie — enforced by `requireStore` middleware; owner-only routes add `.use(requireOwner)` |
-| Shift (`/api/shift/*`) | Same cookie, plus `.use(requireEntitlement("shift"))` right after `requireStore` |
+| Admin (menu, seats, orders, payments) | `session_token` HttpOnly cookie — enforced by `requireStore` middleware; owner-only routes (menu, seats, staff) add `.use(requireOwner)` |
+| Shift (`/api/shift/*`) | Same cookie, plus `.use(requireEntitlement("shift"))` right after `requireStore`; shift configuration routes add `requireOwner` |
 | Customer order API | `qr_token` URL **path** parameter (`:seatToken`) — enforced by `requireSeat` middleware, applied inline per-route (not global `.use()`) |
 | Public (`POST /api/stores`, the `/api/auth` login/verify/logout routes, `GET /api/menu/images/*`) | No auth |
 
