@@ -1,4 +1,4 @@
-import { render, screen } from "@solidjs/testing-library";
+import { render, screen, within } from "@solidjs/testing-library";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import OrderScreen from "./OrderScreen";
@@ -58,6 +58,7 @@ const bootstrapWithMenu = {
           name: "コーヒー",
           price: 500,
           sort_order: 0,
+          is_available: true,
           option_groups: [],
         },
         {
@@ -66,6 +67,7 @@ const bootstrapWithMenu = {
           name: "紅茶",
           price: 450,
           sort_order: 1,
+          is_available: true,
           option_groups: [],
         },
       ],
@@ -87,6 +89,7 @@ const bootstrapWithOrder = {
           name: "ラーメン",
           price: 800,
           sort_order: 0,
+          is_available: true,
           option_groups: [],
         },
       ],
@@ -248,6 +251,7 @@ describe("OrderScreen", () => {
               sort_order: 0,
               description: "深煎り豆を使用した自家製ブレンド",
               image_key: "menu/store1/item1/abc.jpg",
+              is_available: true,
               option_groups: [],
             },
           ],
@@ -300,6 +304,7 @@ describe("OrderScreen", () => {
               sort_order: 0,
               description: null,
               image_key: "menu/store1/item1/abc.jpg",
+              is_available: true,
               option_groups: [],
             },
             {
@@ -310,6 +315,7 @@ describe("OrderScreen", () => {
               sort_order: 1,
               description: "香り高い茶葉を使用",
               image_key: null,
+              is_available: true,
               option_groups: [],
             },
           ],
@@ -438,8 +444,14 @@ describe("OrderScreen", () => {
         { menu_item_id: "item2", quantity: 1, option_ids: [], note: null },
       ],
     });
-    expect((await screen.findByRole("status")).textContent).toContain(
-      "注文しました！",
+    expect(
+      await screen.findByRole("heading", { name: "ご注文を受け付けました" }),
+    ).toBeTruthy();
+    expect(screen.queryByText("注文しました！")).toBeNull();
+    await user.click(
+      within(
+        screen.getByRole("dialog", { name: "ご注文を受け付けました" }),
+      ).getByRole("button", { name: "メニューに戻る" }),
     );
     await findByRole("button", { name: /会計をお願いする/ });
   });

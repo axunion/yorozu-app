@@ -191,7 +191,12 @@ test("a store can be registered and taken through order to payment", async ({
       })
       .click();
     await customer.getByRole("button", { name: "注文を確定" }).click();
-    await expect(customer.getByText("注文しました！")).toBeVisible();
+    const confirmation = customer.getByRole("dialog", {
+      name: "ご注文を受け付けました",
+    });
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole("button", { name: "注文内容を見る" }).click();
+    await expect(confirmation).toBeHidden();
 
     const summary = customer
       .locator("section")

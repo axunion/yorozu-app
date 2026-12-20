@@ -162,26 +162,8 @@ describe("PATCH /api/admin/orders/:id/request-payment", () => {
 describe("GET /api/admin/orders/entry", () => {
   it("gives staff the active seats and the orderable menu", async () => {
     const { store, token, menuItemId, seat } = await setupStore();
-    // A sold-out item and a retired seat must not be offered.
-    const soldOutRes = await app.request(
-      "/api/menu/items",
-      withAuth(token, jsonInit("POST", { name: "品切れ", price: 300 })),
-      env,
-    );
-    const soldOutId = ((await soldOutRes.json()) as { data: { id: string } })
-      .data.id;
-    await app.request(
-      `/api/menu/items/${soldOutId}`,
-      withAuth(
-        token,
-        jsonInit("PATCH", {
-          name: "品切れ",
-          price: 300,
-          is_available: false,
-        }),
-      ),
-      env,
-    );
+    // A retired seat must not be offered. Sold-out items are listed
+    // (flagged) — see menu-sold-out.test.ts.
     const retiredRes = await app.request(
       "/api/seats",
       withAuth(token, jsonInit("POST", { name: "撤去済み" })),

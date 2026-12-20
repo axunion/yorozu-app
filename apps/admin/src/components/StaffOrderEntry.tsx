@@ -143,45 +143,56 @@ export default function StaffOrderEntry() {
                       <ul class={styles.items}>
                         <For each={group.items}>
                           {(item) => (
-                            <li class={styles.item}>
+                            <li
+                              class={`${styles.item} ${item.is_available ? "" : styles.itemSoldOut}`}
+                            >
                               <div class={styles.itemRow}>
                                 <span class={styles.itemName}>{item.name}</span>
                                 <span class={styles.itemPrice}>
                                   {formatYen(item.price)}
                                 </span>
-                                <Show when={item.option_groups.length === 0}>
-                                  <Button
-                                    size="sm"
-                                    aria-label={`${item.name}を追加`}
-                                    onClick={() =>
-                                      add({
-                                        menu_item_id: item.id,
-                                        name: item.name,
-                                        unit_price: item.price,
-                                        quantity: 1,
-                                        option_ids: [],
-                                        option_labels: [],
-                                        note: null,
-                                      })
-                                    }
-                                  >
-                                    追加
-                                  </Button>
-                                </Show>
-                                <Button
-                                  size="sm"
-                                  variant="secondary"
-                                  aria-label={`${item.name}の詳細`}
-                                  aria-expanded={openItemId() === item.id}
-                                  aria-controls={`staff-entry-picker-${item.id}`}
-                                  onClick={() =>
-                                    setOpenItemId((id) =>
-                                      id === item.id ? null : item.id,
-                                    )
+                                <Show
+                                  when={item.is_available}
+                                  fallback={
+                                    <span class={styles.soldOutTag}>
+                                      売り切れ
+                                    </span>
                                   }
                                 >
-                                  詳細
-                                </Button>
+                                  <Show when={item.option_groups.length === 0}>
+                                    <Button
+                                      size="sm"
+                                      aria-label={`${item.name}を追加`}
+                                      onClick={() =>
+                                        add({
+                                          menu_item_id: item.id,
+                                          name: item.name,
+                                          unit_price: item.price,
+                                          quantity: 1,
+                                          option_ids: [],
+                                          option_labels: [],
+                                          note: null,
+                                        })
+                                      }
+                                    >
+                                      追加
+                                    </Button>
+                                  </Show>
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    aria-label={`${item.name}の詳細`}
+                                    aria-expanded={openItemId() === item.id}
+                                    aria-controls={`staff-entry-picker-${item.id}`}
+                                    onClick={() =>
+                                      setOpenItemId((id) =>
+                                        id === item.id ? null : item.id,
+                                      )
+                                    }
+                                  >
+                                    詳細
+                                  </Button>
+                                </Show>
                               </div>
                               <Show when={openItemId() === item.id}>
                                 <ItemPicker

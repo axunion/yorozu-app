@@ -21,6 +21,7 @@ const entryData = {
           category_id: "cat-1",
           name: "唐揚げ",
           price: 500,
+          is_available: true,
           option_groups: [],
         },
         {
@@ -28,6 +29,7 @@ const entryData = {
           category_id: null,
           name: "ラーメン",
           price: 800,
+          is_available: true,
           option_groups: [
             {
               id: "g-1",
@@ -40,6 +42,14 @@ const entryData = {
               ],
             },
           ],
+        },
+        {
+          id: "item-3",
+          category_id: "cat-1",
+          name: "日替わり",
+          price: 900,
+          is_available: false,
+          option_groups: [],
         },
       ],
     },
@@ -72,6 +82,15 @@ async function chooseSeat(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("StaffOrderEntry", () => {
+  it("shows a sold-out item with a 売り切れ tag and no add control", async () => {
+    vi.stubGlobal("fetch", mockFetch());
+    render(() => <StaffOrderEntry />);
+
+    expect(await screen.findByText("日替わり")).toBeTruthy();
+    expect(screen.getByText("売り切れ")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^日替わり/ })).toBeNull();
+  });
+
   it("sends the picked lines, with options and a note, to the chosen seat", async () => {
     const fetchMock = mockFetch();
     vi.stubGlobal("fetch", fetchMock);

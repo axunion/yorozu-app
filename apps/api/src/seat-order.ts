@@ -36,53 +36,48 @@ type MenuItemOptionGroupPayload = {
 };
 
 /**
- * Fetches the option groups (with their options) attached to each of the
- * given menu items, for embedding in the customer bootstrap response.
- * Only what's attached to at least one of these items is fetched, so the
- * payload stays small.
+ * Fetches the option groups (with their options) attached to every menu item
+ * of the store, keyed by item id, for embedding in the orderable menu. Scoped
+ * by store rather than by a list of item ids, so a large menu never runs into
+ * D1's cap on bound parameters.
  */
-async function fetchOptionGroupsForItems(
+async function fetchOptionGroupsByItemId(
   db: Database,
   storeId: string,
-  menuItemIds: string[],
 ): Promise<Map<string, MenuItemOptionGroupPayload[]>> {
+  const [attachedRows, optionRows] = await Promise.all([
+    db
+      .select({
+        menu_item_id: schema.menuItemOptionGroups.menu_item_id,
+        attach_sort_order: schema.menuItemOptionGroups.sort_order,
+        group_id: schema.optionGroups.id,
+        group_name: schema.optionGroups.name,
+        min_select: schema.optionGroups.min_select,
+        max_select: schema.optionGroups.max_select,
+      })
+      .from(schema.menuItems)
+      .innerJoin(
+        schema.menuItemOptionGroups,
+        eq(schema.menuItemOptionGroups.menu_item_id, schema.menuItems.id),
+      )
+      .innerJoin(
+        schema.optionGroups,
+        eq(schema.menuItemOptionGroups.group_id, schema.optionGroups.id),
+      )
+      .where(
+        and(
+          eq(schema.menuItems.store_id, storeId),
+          eq(schema.optionGroups.store_id, storeId),
+        ),
+      )
+      .orderBy(asc(schema.menuItemOptionGroups.sort_order)),
+    db
+      .select()
+      .from(schema.options)
+      .where(eq(schema.options.store_id, storeId))
+      .orderBy(asc(schema.options.sort_order)),
+  ]);
   const result = new Map<string, MenuItemOptionGroupPayload[]>();
-  if (menuItemIds.length === 0) return result;
-
-  const attachedRows = await db
-    .select({
-      menu_item_id: schema.menuItemOptionGroups.menu_item_id,
-      attach_sort_order: schema.menuItemOptionGroups.sort_order,
-      group_id: schema.optionGroups.id,
-      group_name: schema.optionGroups.name,
-      min_select: schema.optionGroups.min_select,
-      max_select: schema.optionGroups.max_select,
-    })
-    .from(schema.menuItemOptionGroups)
-    .innerJoin(
-      schema.optionGroups,
-      eq(schema.menuItemOptionGroups.group_id, schema.optionGroups.id),
-    )
-    .where(
-      and(
-        inArray(schema.menuItemOptionGroups.menu_item_id, menuItemIds),
-        eq(schema.optionGroups.store_id, storeId),
-      ),
-    )
-    .orderBy(asc(schema.menuItemOptionGroups.sort_order));
-  if (attachedRows.length === 0) return result;
-
-  const groupIds = [...new Set(attachedRows.map((row) => row.group_id))];
-  const optionRows = await db
-    .select()
-    .from(schema.options)
-    .where(
-      and(
-        inArray(schema.options.group_id, groupIds),
-        eq(schema.options.store_id, storeId),
-      ),
-    )
-    .orderBy(asc(schema.options.sort_order));
   const optionsByGroupId = new Map<string, typeof optionRows>();
   for (const option of optionRows) {
     const list = optionsByGroupId.get(option.group_id) ?? [];
@@ -171,11 +166,13 @@ export async function getActiveOrderWithItems(
 }
 
 /**
- * Categories and available items (with their attached option groups) — what
- * can be ordered right now. Retired and sold-out items are left out.
+ * Categories and items (with their attached option groups) for the customer
+ * menu and staff order entry. Sold-out items are listed with
+ * `is_available: false` so the screens can show them as 売り切れ; ordering
+ * one is still rejected by addItemsToSeatOrder.
  */
 export async function fetchOrderableMenu(db: Database, storeId: string) {
-  const [categories, items] = await Promise.all([
+  const [categories, items, optionGroupsByItemId] = await Promise.all([
     db
       .select({
         id: schema.menuCategories.id,
@@ -194,21 +191,13 @@ export async function fetchOrderableMenu(db: Database, storeId: string) {
         sort_order: schema.menuItems.sort_order,
         description: schema.menuItems.description,
         image_key: schema.menuItems.image_key,
+        is_available: schema.menuItems.is_available,
       })
       .from(schema.menuItems)
-      .where(
-        and(
-          eq(schema.menuItems.store_id, storeId),
-          eq(schema.menuItems.is_available, true),
-        ),
-      )
+      .where(eq(schema.menuItems.store_id, storeId))
       .orderBy(asc(schema.menuItems.sort_order)),
+    fetchOptionGroupsByItemId(db, storeId),
   ]);
-  const optionGroupsByItemId = await fetchOptionGroupsForItems(
-    db,
-    storeId,
-    items.map((item) => item.id),
-  );
   return {
     categories,
     items: items.map((item) => ({

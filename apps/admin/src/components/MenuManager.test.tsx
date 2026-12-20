@@ -304,6 +304,41 @@ describe("MenuManager", () => {
     expect(queryByAltText("")).toBeNull();
   });
 
+  it("labels the add and edit forms' availability checkbox 販売中, as the switch does", async () => {
+    const user = userEvent.setup();
+    const fetchMock = mockFetch([
+      { url: "/api/menu/categories", method: "GET", json: { data: [] } },
+      {
+        url: "/api/menu/items",
+        method: "GET",
+        json: {
+          data: [
+            {
+              id: "i9",
+              name: "Kinako",
+              price: 420,
+              is_available: true,
+              category_id: null,
+              sort_order: 0,
+              store_id: "s1",
+              description: null,
+              image_key: null,
+            },
+          ],
+        },
+      },
+    ]);
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { findByRole, getAllByRole, queryByText } = render(() => (
+      <MenuManager />
+    ));
+    await user.click(await findByRole("button", { name: /商品を編集 Kinako/ }));
+
+    expect(getAllByRole("checkbox", { name: "販売中" })).toHaveLength(2);
+    expect(queryByText("提供中")).toBeNull();
+  });
+
   it("edits name, price, and description via the inline edit form", async () => {
     const user = userEvent.setup();
     const fetchMock = mockFetch([
@@ -952,5 +987,66 @@ describe("MenuManager option group attachment", () => {
         body: expect.stringContaining('"option_group_ids":["g2"]'),
       }),
     );
+  });
+
+  it("toggles availability from a labelled switch on each item row", async () => {
+    const user = userEvent.setup();
+    const item = {
+      id: "i-switch",
+      name: "Hojicha",
+      price: 550,
+      is_available: true,
+      category_id: null,
+      sort_order: 0,
+      store_id: "s1",
+      description: null,
+      image_key: null,
+      option_group_ids: [],
+    };
+    const fetchMock = mockFetch([
+      { url: "/api/menu/categories", method: "GET", json: { data: [] } },
+      { url: "/api/menu/items", method: "GET", json: { data: [item] } },
+      {
+        url: "/api/menu/items/i-switch",
+        method: "PATCH",
+        json: { data: { ...item, is_available: false } },
+      },
+    ]);
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(() => <MenuManager />);
+    const toggle = await screen.findByRole("switch", {
+      name: "販売状況 Hojicha",
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    // The text beside the switch states its value.
+    expect(toggle.nextElementSibling?.textContent).toBe("販売中");
+    expect(screen.queryByRole("button", { name: "停止" })).toBeNull();
+
+    await user.click(toggle);
+
+    const patch = fetchMock.mock.calls.find(
+      ([, init]) => (init as RequestInit | undefined)?.method === "PATCH",
+    );
+    expect(patch?.[0]).toBe("/api/menu/items/i-switch");
+    expect(JSON.parse(String(patch?.[1]?.body))).toMatchObject({
+      is_available: false,
+    });
+    await vi.waitFor(() => {
+      expect(
+        screen
+          .getByRole("switch", { name: "販売状況 Hojicha" })
+          .getAttribute("aria-checked"),
+      ).toBe("false");
+    });
+    // The row is rebuilt for the updated item; focus follows to its switch so
+    // a keyboard user can keep toggling.
+    expect(document.activeElement).toBe(
+      screen.getByRole("switch", { name: "販売状況 Hojicha" }),
+    );
+    expect(
+      screen.getByRole("switch", { name: "販売状況 Hojicha" })
+        .nextElementSibling?.textContent,
+    ).toBe("売り切れ");
   });
 });

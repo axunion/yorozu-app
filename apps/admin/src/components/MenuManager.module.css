@@ -118,10 +118,6 @@
   font-size: var(--text-sm);
 }
 
-.menuListItemUnavailable {
-  opacity: 0.6;
-}
-
 .itemName {
   font-weight: var(--font-medium);
   flex: 1;
@@ -166,6 +162,17 @@
   object-fit: cover;
 }
 
+/* Sold out: mute the item itself, not the whole row — the availability
+   switch and its 売り切れ label must stay at full contrast. */
+.menuListItemUnavailable .itemName,
+.menuListItemUnavailable .itemPrice {
+  color: var(--color-muted-foreground);
+}
+
+.menuListItemUnavailable .itemThumb {
+  opacity: 0.6;
+}
+
 .itemInfo {
   flex: 1;
   min-width: 200px;
@@ -183,6 +190,15 @@
 
 .itemHeaderRow .itemName {
   flex: initial;
+}
+
+/* Pushed to the row's right edge so the switches line up down the list
+   whatever the name length. */
+.itemRowControls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
 }
 
 .itemDescription {

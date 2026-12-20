@@ -278,6 +278,14 @@ mobile-optimized layout.
   groups): right-aligned, at least 44px tall. Quantity is adjusted in the
   item detail sheet and the cart review sheet, not on the row.
 - Once the bill is requested, every add button is disabled.
+- **Sold out** (`is_available: false`): the row stays in the list — never
+  hidden — so the customer knows the item exists. The add button is removed,
+  so the row has nothing to tap, and an outlined 「売り切れ」 label sits
+  inline right after the price (12px / 600 / `#6E6258` on the white row,
+  `1px solid #D8CCBE`, `radius-sm`, padding 0 8px; ≥ 4.5:1). It is kept out
+  of the action column so it can't read as a disabled add button. The
+  name and price turn `#6E6258` and the photo drops to `opacity: 0.5` as a
+  secondary cue; the tag's text carries the meaning, not the colour.
 
 ---
 
@@ -319,26 +327,44 @@ mobile-optimized layout.
 
 ---
 
-### Bottom Sheets (item detail, cart review)
+### Bottom Sheets (item detail, cart review, order confirmation)
 
 - Anchored to the bottom, max-height 85vh, level-3 shadow, `role="dialog"`.
-- Only the body scrolls; the footer (quantity, total and the submit button)
-  stays pinned to the bottom of the sheet, separated by a top border, so a
-  tall option list never pushes the submit button off-screen.
+- Item detail and cart review: only the body scrolls; the footer (quantity,
+  total and the submit button) stays pinned to the bottom of the sheet,
+  separated by a top border, so a tall option list never pushes the submit
+  button off-screen.
+- Item detail: every option shows its price delta, a free one as 「+¥0」, so
+  the customer sees it costs nothing rather than a blank.
+  Option radios and checkboxes take the primary colour (`accent-color`
+  `#C0552F`). The footer has two rows: the quantity stepper with 「キャンセル」
+  (secondary) on the right, then 「¥x をカートに追加」 (primary, full width,
+  52px) under the thumb.
 - Cart review: one row per line (name, options, note, line price, stepper,
-  「削除」), then the total and 「メニューに戻る」 / 「注文を確定」. Decreasing a
-  line below 1 removes it.
+  「削除」), then the total, the notice 「注文後の変更は、店員にお声がけください」
+  (12px / `#6E6258`; customers can't edit a sent order themselves), and
+  「メニューに戻る」 / 「注文を確定」. Decreasing a line below 1 removes it.
+- Order confirmation (`OrderConfirmation`): opens once the cart is sent, so
+  the customer knows the order went through. Centred text — 「ご注文を受け付
+  けました」 (20px / 600 / `#2B221C`), the seat name (16px / 500 /
+  `#C0552F`) and 「お料理ができ次第、お持ちします。」 (14px / `#6E6258`) — then
+  two stacked full-width 52px buttons: 「メニューに戻る」 (secondary; just
+  closes it), then 「注文内容を見る」 at the bottom (primary — the one filled
+  button, under the thumb that just tapped 「注文を確定」; closes the sheet and
+  scrolls to the order summary). It has no pinned footer: the sheet fits a
+  390×844 screen whole, and scrolls as one only at large text sizes.
 
 ---
 
 ### Toast
 
-Order feedback (「注文しました！」) appears in a toast anchored to the top
-edge of the bottom bar, so it is visible wherever the customer has scrolled
-and clears the bar whatever its height. Success colors (warning colors when
-unsent cart lines were dropped because the bill was requested elsewhere),
-level-2 shadow, `role="status"`, hidden after 4 seconds. Errors from
-sending the cart stay inside the cart review sheet, next to what caused them.
+A warning toast anchored to the top edge of the bottom bar, so it is visible
+wherever the customer has scrolled and clears the bar whatever its height.
+It is shown when unsent cart lines were dropped because the bill was
+requested elsewhere. Warning colors, level-2 shadow, `role="status"`, hidden
+after 4 seconds. A successful order gets the order confirmation sheet
+instead (see Bottom Sheets), and errors from sending the cart stay inside
+the cart review sheet, next to what caused them.
 
 ---
 
@@ -456,6 +482,52 @@ black to keep elevation consistent with the earth-tone palette.
 ---
 
 ## 7. Do's and Don'ts
+
+### Shared rules (order system: `apps/order` and `apps/admin`)
+
+These apply to both apps alike; `apps/admin/DESIGN.md` carries the same text, so
+edit both together.
+
+**State is shown in text, not by colour alone.** A status has a written label
+next to (or instead of) its colour, tint or opacity: the 新規注文 / 会計要求中 /
+取消済み badges, the 販売中 / 売り切れ text beside the admin availability
+switch, the 売り切れ label on a sold-out menu row, the line labels in the
+customer's order summary. Muting (opacity, grey text) is a secondary cue.
+One exception: a served line on the admin order board carries no state label;
+it is dimmed and its button reads 「提供取消」, so the action names the state.
+
+**The same order state, as each app names it.** The customer and the staff
+see one order from different sides, so the labels differ:
+
+| Data state | `apps/order` (customer) | `apps/admin` (staff) |
+|---|---|---|
+| `orders.status = open`, with items | bottom bar 「注文済み ¥x」 | card badge 「新規注文」 (alert orange; shown on every `open` order) |
+| `orders.status = payment_requested` | 「注文済み ¥x」 plus 「会計をお待ちください。スタッフが参ります。」 | card badge 「会計要求中」 (warning amber) |
+| `order_items.status = ordered` | line label 「注文済み」 | the line's 「提供済み」 action button (`success`) |
+| `order_items.status = served` | line label 「提供済み」 | line dimmed (`opacity: 0.5`) with a 「提供取消」 action |
+| `order_items.status = cancelled` | line label 「取消済み」 | badge 「取消済み」 (danger) |
+
+So the customer's 「注文済み ¥x」 is the staff's 「新規注文」 card. 「提供済み」
+is not the same on both sides: for the customer it labels a served line, for
+the staff it is the button on a line not yet served. Only 「取消済み」 reads the
+same in both apps.
+
+**One filled main action per screen or sheet** (`primary`, or `success` where
+the action completes something), e.g. order: 「注文を確定」 in the cart,
+「注文内容を見る」 in the confirmation, the bottom bar's one CTA. Exceptions,
+each one filled button per unit rather than per screen:
+
+- a per-row or per-card next action repeated down a list (order:
+  「カートに追加」 / 「オプションを選ぶ」 on each menu row; admin: 「提供済み」 on
+  each order line, 「追加」 on each staff-order-entry row, 「会計完了」 on each
+  checkout card);
+- in admin, the submit of each independent form on a management page (e.g.
+  MenuManager's 「カテゴリを追加」 and 「商品を追加」);
+- in admin, the selected option of a toggle group (`aria-pressed="true"`), which
+  is filled `primary` to show the selection (the checkout payment method, the
+  reports range).
+
+Everything else is secondary, ghost or danger.
 
 ### Do
 

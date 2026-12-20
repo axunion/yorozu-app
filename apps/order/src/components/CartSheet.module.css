@@ -131,6 +131,12 @@
   color: var(--color-primary);
 }
 
+.notice {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-muted-foreground);
+}
+
 .actions {
   display: grid;
   grid-template-columns: 1fr 1fr;

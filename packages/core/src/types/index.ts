@@ -459,6 +459,8 @@ export interface BootstrapResponse {
       sort_order: number;
       description: string | null;
       image_key: string | null;
+      /** False for a sold-out item: listed, but ordering it is rejected. */
+      is_available: boolean;
       option_groups: MenuItemOptionGroup[];
     }[];
   };

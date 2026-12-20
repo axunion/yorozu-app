@@ -573,25 +573,29 @@ export const storesRouter = new Hono<{ Bindings: Env }>()
       // for this store is reachable via this store's own menu_items (an
       // item can only be attached to option groups already verified to
       // belong to the same store — see menu.ts's validateOptionGroupIds).
-      const menuItemIds = menuItemRows.map((r) => r.id);
-      const menuItemOptionGroupRows =
-        menuItemIds.length > 0
-          ? await db
-              .select()
-              .from(schema.menuItemOptionGroups)
-              .where(
-                inArray(schema.menuItemOptionGroups.menu_item_id, menuItemIds),
-              )
-          : [];
+      // They are selected by subquery rather than by binding each item id,
+      // because D1 caps a query at 100 bound parameters.
+      const menuItemOptionGroupRows = await db
+        .select()
+        .from(schema.menuItemOptionGroups)
+        .where(
+          inArray(
+            schema.menuItemOptionGroups.menu_item_id,
+            db
+              .select({ id: schema.menuItems.id })
+              .from(schema.menuItems)
+              .where(eq(schema.menuItems.store_id, storeId)),
+          ),
+        );
 
       // FK-dependency order: children before parents. The
-      // menu_item_option_groups delete uses a live subquery (not the
-      // menuItemIds snapshot above) so it still catches a row attached to
-      // this store's menu items between the reads above and this batch
-      // running — the export snapshot and the delete scope don't need to
-      // agree, but a stale delete scope here could otherwise leave an
-      // orphaned join row (or, if D1 enforces the FK, abort the whole
-      // batch when the referenced menu_item is deleted next).
+      // menu_item_option_groups delete re-evaluates its subquery inside the
+      // batch (rather than reusing the export read above) so it still catches
+      // a row attached to this store's menu items between the reads above and
+      // this batch running — the export snapshot and the delete scope don't
+      // need to agree, but a stale delete scope here could otherwise leave an
+      // orphaned join row (or, if D1 enforces the FK, abort the whole batch
+      // when the referenced menu_item is deleted next).
       await db.batch([
         // Shift-management rows first: availability_entries hangs off
         // availability_submissions, and shifts/staffing_requirements hang off

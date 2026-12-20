@@ -12,17 +12,11 @@
 .toast {
   margin: 0;
   max-width: var(--container-mobile);
-  background: var(--color-success-bg);
-  border: 1px solid var(--color-success-border);
-  color: var(--color-success-fg);
+  background: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  color: var(--color-warning-fg);
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-4);
   font-weight: var(--font-medium);
   box-shadow: var(--shadow-md);
-}
-
-.warning {
-  background: var(--color-warning-bg);
-  border-color: var(--color-warning-border);
-  color: var(--color-warning-fg);
 }

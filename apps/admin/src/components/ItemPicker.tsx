@@ -17,6 +17,8 @@ export type MenuItem = {
   category_id: string | null;
   name: string;
   price: number;
+  /** False for a sold-out item: listed as 売り切れ, never orderable. */
+  is_available: boolean;
   option_groups: OptionGroup[];
 };
 

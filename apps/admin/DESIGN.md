@@ -383,6 +383,12 @@ their visual state must communicate urgency instantly.
   instead of being squeezed into a narrow column
 - Quantity (`× N`): 14px / `#475569` / `tabular-nums`
 - Line price: 14px / 600 / `#0F172A` / `tabular-nums` / `text-align: right`
+- Note (ご要望, only when set): a full-width block under the item, on
+  `#EFF4FF` (Primary Subtle), `radius-sm`, padding 4px 8px. A 「ご要望：」 label
+  (12px / 700 / `#1E3A8A`) comes first, then the note (14px / 500 /
+  `#0F172A`). The blue tint stays clear of the alert orange that means
+  "new order", and the label states what the block is rather than relying
+  on the tint.
 - `ordered` state: "提供済み" button (`success` variant / `sm` size) +
   "取消" `ConfirmDialog` (`danger` variant / `sm` size)
 - **Served state:** `opacity: 0.5` on the entire item row; "提供済み"
@@ -401,6 +407,21 @@ display: grid;
 grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
 gap: var(--space-5);
 ```
+
+---
+
+### Staff Order Entry (`StaffOrderEntry`)
+
+A dense picker for entering an order on a guest's behalf, grouped by
+category. Each item row shows name, price (`tabular-nums`), 「追加」
+(`primary`, `sm`) for an item without options, and 「詳細」 (`secondary`,
+`sm`) to open the inline `ItemPicker` panel.
+
+- **Sold out** (`is_available: false`): the row is listed, not hidden, so
+  staff can tell a guest it is off today. 「追加」 and 「詳細」 are replaced by
+  a 「売り切れ」 tag (12px / 600 / `#475569` on `#F8FAFC`, `1px solid
+  #CBD5E1`, `radius-sm`), and the name turns `#475569`. Neutral slate,
+  not a status colour: sold out is not an alert, warning or danger.
 
 ---
 
@@ -469,9 +490,6 @@ Pill-shaped inline labels. Always paired with clear text — never colour alone.
 |-------|------|-----------|-----------|--------|
 | New order | 新規注文 | `#FFEDD5` | `#C2410C` | `#FB923C` |
 | Payment requested | 会計要求中 | `#FFFBEB` | `#B45309` | `#FCD34D` |
-| Served | 提供済み | `#ECFDF3` | `#15803D` | `#86EFAC` |
-| Available | 販売中 | `#ECFDF3` | `#15803D` | `#86EFAC` |
-| Unavailable | 品切れ | `#FEF2F2` | `#DC2626` | `#FCA5A5` |
 | Cancelled | 取消済み | `#FEF2F2` | `#DC2626` | `#FCA5A5` |
 
 All badges: 12px / 600 / `border-radius: radius-full` / padding `4px 8px`.
@@ -494,13 +512,25 @@ The menu list is a flat, border-driven layout optimised for scanning.
 - Category, sort order: 12px / `#94A3B8`
 - Description (only when set): 12px / `#94A3B8`, `white-space: pre-wrap`,
   under the header row
-- Status badge: see §4 Status Badges
-- Unavailable row: `opacity: 0.6`
-- Per-row actions (停止/再開, image upload/change, image delete,
-  delete): right-aligned action column, `flex-wrap: wrap`
+- Availability switch (`AvailabilitySwitch`), with the 編集 button at the
+  right end of the header row, so the switches line up down the list
+  whatever the name length: a `button`
+  with `role="switch"`, `aria-checked` and the fixed name 「販売状況 {item}」.
+  One click saves; there is no separate 保存. The hit area is at least
+  `--touch-target-min` (40px) square, with a 36×20 track inside it
+  (`radius-full`): on is `#16A34A` with the white thumb on the right, and off
+  is `#475569` with the thumb on the left. Beside it, the text 「販売中」
+  (12px / 600 / `#15803D`) or 「売り切れ」 (12px / 600 / `#475569`) states
+  the value, so it never relies on colour alone; the label is `min-width: 4em`
+  so the switch does not move when the value flips. Focus ring: 2px `#1D4ED8`.
+- Unavailable row: name and price turn `#475569`, and the thumbnail drops
+  to `opacity: 0.6`. The switch and the row actions keep full contrast.
+- Per-row actions (image upload/change, image delete, delete):
+  right-aligned action column, `flex-wrap: wrap`
 
 **Inline edit** ("編集" `ghost` Button toggles the header row into a
-form): name, price, category `Select`, availability checkbox, sort
+form): name, price, category `Select`, availability checkbox (「販売中」,
+the same word as the switch, as in the add form), sort
 order, and a description `textarea`, plus 保存/キャンセル — mirrors
 `SeatManager`'s rename-in-place pattern.
 
@@ -721,6 +751,52 @@ Elevation is kept minimal; borders carry most of the structural hierarchy.
 ---
 
 ## 7. Do's and Don'ts
+
+### Shared rules (order system: `apps/order` and `apps/admin`)
+
+These apply to both apps alike; `apps/order/DESIGN.md` carries the same text, so
+edit both together.
+
+**State is shown in text, not by colour alone.** A status has a written label
+next to (or instead of) its colour, tint or opacity: the 新規注文 / 会計要求中 /
+取消済み badges, the 販売中 / 売り切れ text beside the admin availability
+switch, the 売り切れ label on a sold-out menu row, the line labels in the
+customer's order summary. Muting (opacity, grey text) is a secondary cue.
+One exception: a served line on the admin order board carries no state label;
+it is dimmed and its button reads 「提供取消」, so the action names the state.
+
+**The same order state, as each app names it.** The customer and the staff
+see one order from different sides, so the labels differ:
+
+| Data state | `apps/order` (customer) | `apps/admin` (staff) |
+|---|---|---|
+| `orders.status = open`, with items | bottom bar 「注文済み ¥x」 | card badge 「新規注文」 (alert orange; shown on every `open` order) |
+| `orders.status = payment_requested` | 「注文済み ¥x」 plus 「会計をお待ちください。スタッフが参ります。」 | card badge 「会計要求中」 (warning amber) |
+| `order_items.status = ordered` | line label 「注文済み」 | the line's 「提供済み」 action button (`success`) |
+| `order_items.status = served` | line label 「提供済み」 | line dimmed (`opacity: 0.5`) with a 「提供取消」 action |
+| `order_items.status = cancelled` | line label 「取消済み」 | badge 「取消済み」 (danger) |
+
+So the customer's 「注文済み ¥x」 is the staff's 「新規注文」 card. 「提供済み」
+is not the same on both sides: for the customer it labels a served line, for
+the staff it is the button on a line not yet served. Only 「取消済み」 reads the
+same in both apps.
+
+**One filled main action per screen or sheet** (`primary`, or `success` where
+the action completes something), e.g. order: 「注文を確定」 in the cart,
+「注文内容を見る」 in the confirmation, the bottom bar's one CTA. Exceptions,
+each one filled button per unit rather than per screen:
+
+- a per-row or per-card next action repeated down a list (order:
+  「カートに追加」 / 「オプションを選ぶ」 on each menu row; admin: 「提供済み」 on
+  each order line, 「追加」 on each staff-order-entry row, 「会計完了」 on each
+  checkout card);
+- in admin, the submit of each independent form on a management page (e.g.
+  MenuManager's 「カテゴリを追加」 and 「商品を追加」);
+- in admin, the selected option of a toggle group (`aria-pressed="true"`), which
+  is filled `primary` to show the selection (the checkout payment method, the
+  reports range).
+
+Everything else is secondary, ghost or danger.
 
 ### Do
 

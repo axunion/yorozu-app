@@ -1,10 +1,10 @@
 import { Show } from "solid-js";
 import styles from "./Toast.module.css";
 
-export type ToastMessage = { text: string; tone: "success" | "warning" };
+export type ToastMessage = { text: string };
 
 /**
- * Short-lived feedback shown just above the bottom bar, so it is visible
+ * Short-lived warning shown just above the bottom bar, so it is visible
  * wherever the customer has scrolled. The live region stays mounted so
  * screen readers announce each new message.
  */
@@ -12,13 +12,7 @@ export default function Toast(props: { message: ToastMessage | null }) {
   return (
     <div class={styles.region} role="status" aria-live="polite">
       <Show when={props.message}>
-        {(message) => (
-          <p
-            class={`${styles.toast} ${message().tone === "warning" ? styles.warning : ""}`}
-          >
-            {message().text}
-          </p>
-        )}
+        {(message) => <p class={styles.toast}>{message().text}</p>}
       </Show>
     </div>
   );
