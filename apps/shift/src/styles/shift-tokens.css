@@ -52,7 +52,7 @@
 
   /* ── Layout ──────────────────────────────────────────────────────── */
   --container-content: 60rem; /* a schedule read edge-to-edge is unreadable */
-  --container-wide: 90rem; /* the builder's three panes */
+  --container-wide: 90rem; /* the builder and the period list */
   --container-login-card: 26rem;
   --input-number-width: 6rem;
   --shift-header-height: 3.5rem;

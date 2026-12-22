@@ -13,7 +13,7 @@ export default function ShiftLayout(props: {
   title: string;
   /** What belongs beside the title: the page's state and its actions. */
   titleAside?: JSX.Element;
-  /** For the one screen that needs more than the reading width. */
+  /** For a manager's working screens, which need more than the reading width. */
   wide?: boolean;
   backHref?: string;
   backLabel?: string;

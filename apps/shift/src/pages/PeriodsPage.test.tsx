@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { fireEvent, render, screen, within } from "@solidjs/testing-library";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StoreContext } from "../layouts/ShiftGuard";
@@ -7,8 +7,10 @@ import PeriodsPage from "./PeriodsPage";
 
 vi.mock("@solidjs/router", () => ({
   useNavigate: () => vi.fn(),
-  A: (props: { href: string; children: unknown }) => (
-    <a href={props.href}>{props.children as string}</a>
+  A: (props: { href: string; "aria-label"?: string; children: unknown }) => (
+    <a href={props.href} aria-label={props["aria-label"]}>
+      {props.children as string}
+    </a>
   ),
 }));
 
@@ -135,7 +137,7 @@ describe("PeriodsPage", () => {
       start_date: "2026-09-16",
       end_date: "2026-09-30",
       status: "collecting" as const,
-      submission_deadline: 1,
+      submission_deadline: Date.UTC(2026, 8, 10, 15), // the end of 9/10 JST
       published_at: null,
     };
     let listCalls = 0;
@@ -171,6 +173,88 @@ describe("PeriodsPage", () => {
     expect(link.getAttribute("href")).toBe("/periods/period-9");
     expect(screen.getByText("希望受付中")).toBeTruthy();
     expect(listCalls).toBe(2);
+    // On a phone the list is above the form, so the form says it worked.
+    expect(screen.getByRole("status").textContent).toBe(
+      "9/16(水)〜9/30(水) を作成しました。",
+    );
+  });
+
+  it("lists each period with its status and the last day to submit", async () => {
+    const listed = (id: string, status: string, start_date: string) => ({
+      id,
+      start_date,
+      end_date: "2026-09-30",
+      status,
+      submission_deadline: Date.UTC(2026, 8, 10, 15), // the end of 9/10 JST
+      published_at: null,
+    });
+    vi.stubGlobal(
+      "fetch",
+      mockFetch([
+        {
+          url: "/api/shift/periods",
+          json: data([
+            listed("period-2", "building", "2026-09-16"),
+            listed("period-1", "published", "2026-09-01"),
+          ]),
+        },
+      ]),
+    );
+
+    renderPage();
+
+    const [, first, second] = within(await screen.findByRole("table"))
+      .getAllByRole("row")
+      .map((row) => row.textContent);
+    expect(first).toContain("9/16(水)〜9/30(水)");
+    expect(first).toContain("作成中");
+    // The stored instant is already 9/11 in Japan.
+    expect(first).toContain("9/10(木)");
+    expect(first).not.toContain("9/11");
+    expect(second).toContain("公開済み");
+  });
+
+  it("explains what to do first when there are no periods", async () => {
+    vi.stubGlobal("fetch", mockFetch(createRoutes()));
+
+    renderPage();
+
+    expect(await screen.findByText("まだ期間がありません。")).toBeTruthy();
+    expect(screen.getByText(/最初の期間を作成すると/)).toBeTruthy();
+  });
+
+  it("does not call the list empty when it failed to load", async () => {
+    vi.stubGlobal("fetch", mockFetch([]));
+
+    renderPage();
+
+    expect((await screen.findByRole("alert")).textContent).toBe("no route");
+    expect(screen.queryByText("まだ期間がありません。")).toBeNull();
+  });
+
+  it("does not call the list empty when the reload after creating failed", async () => {
+    let reads = 0;
+    const base = mockFetch(createRoutes());
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) => {
+        if (init?.method !== "POST" && url.endsWith("/api/shift/periods")) {
+          reads += 1;
+          if (reads === 2) return mockFetch([])(url, init);
+        }
+        return base(url, init);
+      }),
+    );
+    const user = userEvent.setup();
+
+    renderPage();
+    await screen.findByText("まだ期間がありません。");
+    await setDates("2026-09-20", "2026-09-10");
+    await user.click(screen.getByRole("button", { name: "作成する" }));
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.queryByText("まだ期間がありません。")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("作成しました");
   });
 
   it("shows the API's reason when creation is refused", async () => {
@@ -196,5 +280,38 @@ describe("PeriodsPage", () => {
     await user.click(screen.getByRole("button", { name: "作成する" }));
 
     expect(await screen.findByText("この期間はすでにあります。")).toBeTruthy();
+
+    // "This period" is the one that was refused, not the next one chosen.
+    fireEvent.input(screen.getByLabelText("期間に含まれる日"), {
+      target: { value: "2026-10-05" },
+    });
+    expect(screen.queryByText("この期間はすでにあります。")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "作成する" }));
+    await screen.findByText("この期間はすでにあります。");
+    fireEvent.input(screen.getByLabelText("希望提出の締切"), {
+      target: { value: "2026-09-11" },
+    });
+    expect(screen.queryByText("この期間はすでにあります。")).toBeNull();
+  });
+
+  it("holds the dates still while a create is on its way", async () => {
+    const base = mockFetch([{ url: "/api/shift/periods", json: data([]) }]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) =>
+        init?.method === "POST" ? new Promise(() => {}) : base(url, init),
+      ),
+    );
+    const user = userEvent.setup();
+
+    renderPage();
+    await setDates("2026-09-20", "2026-09-10");
+    await user.click(screen.getByRole("button", { name: "作成する" }));
+
+    for (const label of ["期間に含まれる日", "希望提出の締切"]) {
+      const input = screen.getByLabelText(label) as HTMLInputElement;
+      expect(input.disabled).toBe(true);
+    }
   });
 });

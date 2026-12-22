@@ -111,9 +111,12 @@ Inherited from the base scale. Three rules specific to this app:
   the screen, with the outcome of a save, an error, or the reason 提出する is
   disabled right above them. Sticky, so it takes its own room after the last
   day instead of covering it.
-- **Panels** — the builder and マイシフト use this app's `Panel`: a heading strip
-  over dense content, and a landmark named by its heading. Everywhere else,
-  `@yorozu/ui`'s `Card`, one per logical group.
+- **Panels** — the builder, マイシフト and the period list use this app's `Panel`: a
+  heading strip over dense content, and a landmark named by its heading.
+  Everywhere else, `@yorozu/ui`'s `Card`, one per logical group.
+- **Period list** — a real `<table>`: 期間, 状態, 希望の締切, and an outlined 開く
+  per row, so 作成する stays the one filled button. What came of creating a
+  period is said in the form, next to the button.
 - **Own shifts** — date on the left, time large on the right, with 実働 and 休憩
   under it. Today's row is tinted and says 今日; shifts of earlier days say 終了, once
   an overnight one has really ended, with their date and time in grey. An end past midnight adds 「翌1:00まで」 to `25:00`.
@@ -130,9 +133,10 @@ Inherited from the base scale. Three rules specific to this app:
 
 ## 5. Layout Principles
 
-- One column at phone width. The builder is the only screen that goes wide
-  (`--container-wide`, 90rem, through `ShiftLayout`'s `wide`): date rail,
-  selected day, and a side panel with warnings, non-submitters and cost.
+- One column at phone width. The two screens a manager works from go wide
+  (`--container-wide`, 90rem, through `ShiftLayout`'s `wide`): the builder, with
+  date rail, selected day, and a side panel with warnings, non-submitters and
+  cost; and the period list, with the form that creates one at its right.
 - Everything else is capped at `--container-content` (60rem) and centred. A
   schedule read edge-to-edge on a wide monitor is unreadable.
 - The title row carries the page's state and its actions. A working screen has
@@ -174,12 +178,13 @@ Flat. The header is white over a 1px line, and `--shadow-md` is overridden to a
 
 ## 8. Responsive Behavior
 
-One breakpoint, `1200px`, and only for the builder: three panes above it, and
-below it the date rail (a strip that scrolls sideways in its own container),
-then the day, then the side panel. Opening a day from the side panel moves
-focus to the day's heading, which also scrolls it into view when stacked. The
-day pane is a size container: its assignment rows are one line each from 47rem
-of pane width and stack into short cards below that. Adding
+One breakpoint, `1200px`, for the two wide screens. Narrower than that, the
+period list puts its form below the table, and the builder turns its three
+panes into one column: the date rail (a strip that scrolls sideways in its own
+container), then the day, then the side panel. Opening a day from the side
+panel moves focus to the day's heading, which also scrolls it into view when
+stacked. The day pane is a size container: its assignment rows are one line
+each from 47rem of pane width and stack into short cards below that. Adding
 another breakpoint should be a deliberate decision rather than a reflex.
 
 The staff screens have one layout at every width, drawn for a phone: that is

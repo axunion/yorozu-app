@@ -64,7 +64,9 @@ A period covers a **whole half-month** — the 1st–15th or the 16th–end of
 month. `POST /api/shift/periods` rejects any other range, so the owner form
 asks for one date the period should contain and derives the bounds. The
 form starts on the first day of the *next* half-month, since schedules are
-built ahead of the period they cover.
+built ahead of the period they cover. The deadline is asked for as a date and
+stored as the end of that day in JST, exclusive; every screen shows it as the
+chosen date.
 
 ```
 collecting ──close-submissions──▶ building ──publish──▶ published
@@ -143,8 +145,7 @@ with its staffing (不足 N, else 過剰 N, else 充足; nothing when the day ha
 requirement) and its number of dated warnings. It opens on the first short
 day, or the first day when none is short, and a write never moves the
 selection. The title row totals the period's shortages and warnings, and
-counts who has submitted against the deadline. The deadline is stored as the
-exclusive end of a day and is shown as that day.
+counts who has submitted against the deadline.
 
 Assignments are grouped by position, with a last group, その他のポジション, for
 shifts whose position is unset or retired. A new shift is added inside a
