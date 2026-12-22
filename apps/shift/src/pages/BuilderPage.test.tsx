@@ -1175,6 +1175,8 @@ describe("BuilderPage", () => {
         ).disabled,
       ).toBe(false),
     );
+    // The form tidies up just after that, if it is going to.
+    await new Promise((resolve) => setTimeout(resolve));
     expect(staff.value).toBe("member-2");
   });
 

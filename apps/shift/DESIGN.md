@@ -82,7 +82,8 @@ Inherited from the base scale. Two rules specific to this app:
   picker beats anything hand-rolled on a phone.
 - **Coverage timeline** — the builder's required bands against the clock, one
   lane per position. Shortage is a solid red bar and a button that starts
-  filling it (not a button when the position is retired); surplus is a dashed blue-grey outline; a met band paints nothing.
+  filling it (not a button when the position is retired); surplus is a dashed
+  blue-grey outline; a met band paints nothing.
   The whole day is always in view: a band too short for its words gets a line
   of its own rather than a wider, scrolling axis.
 - **Assignment rows** — grouped by position, each field saved as soon as it is
@@ -99,15 +100,23 @@ Inherited from the base scale. Two rules specific to this app:
 - **Copy from the previous period** — a `ghost` Button above the day list
   with a one-line hint beside it. It prefills the form by weekday and saves
   nothing; the hint has to say so, because a button that silently wrote a
-  fortnight of availability would be the worst button in the app.
+  fortnight of availability would be the worst button in the app. Each day it
+  filled carries a dashed border and 「コピー（未保存）」 until it is changed or
+  saved.
+- **Day cards** — one card per day in the availability form, with the choice at
+  full width and the times under it. A day off sinks to the grey ground.
+- **Bottom bar** — the availability form's two buttons, sticky at the bottom of
+  the screen, with the outcome of a save, an error, or the reason 提出する is
+  disabled right above them. Sticky, so it takes its own room after the last
+  day instead of covering it.
 - **Panels** — the builder uses this app's `Panel`: a heading strip over dense
   content, and a landmark named by its heading. Everywhere else,
   `@yorozu/ui`'s `Card`, one per logical group.
 - **Badges** — `Badge`, one or two words per state. The day rail shows one
   staffing badge per day, shortage first; a day with no staffing requirement
   shows none, because nothing was measured.
-- **Dates in the builder's rail and day heading** — `WorkDate`, which colours
-  the weekday initial at the weekend.
+- **Dates that head a row or a pane** — `WorkDate`, which colours the weekday
+  initial at the weekend.
 - **Confirmation** — `ConfirmDialog` before 希望を締め切る and 公開する, naming
   what is still open (未提出, 不足) without blocking on it.
 - **Buttons** — `@yorozu/ui`'s `Button`. Draft saves are `secondary`, the
@@ -126,7 +135,8 @@ Inherited from the base scale. Two rules specific to this app:
   and 公開する while building. (Settings is a stack of small forms, each with
   its own.)
 - Rows are separated by a 1px border, not by cards: a fortnight of cards is
-  visual noise.
+  visual noise. The availability form is the exception, because each day there
+  is a small form of its own.
 - Every interactive element is at least `--touch-target-min` high: 44px, lowered to 36px
   only inside the builder's panes on a wide screen with a mouse
   (`min-width: 1200px` and `pointer: fine`).
@@ -167,10 +177,9 @@ day pane is a size container: its assignment rows are one line each from 47rem
 of pane width and stack into short cards below that. Adding
 another breakpoint should be a deliberate decision rather than a reflex.
 
-The staff screens adapt by flow instead: day and shift rows are `flex-wrap`
-containers, so as width shrinks the choice buttons and time inputs drop under
-the date on their own. They are phone-first: that is where availability
-actually gets entered. The builder is laptop-first but stays usable on a phone.
+The staff screens have one layout at every width, drawn for a phone: that is
+where availability actually gets entered. The builder is laptop-first but stays
+usable on a phone.
 
 ## 9. Agent Prompt Guide
 

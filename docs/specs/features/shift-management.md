@@ -107,6 +107,14 @@ what stands in for the standing weekday availability rules v1 deliberately
 does not store. The first entry for a weekday wins, and the copy only
 prefills the form — nothing is written until the member saves.
 
+A successful submission replaces the form with a confirmation built from
+the PUT's own response and the form: when it was submitted, how many days
+are 勤務可 / 休み / 未定, and a way back to editing. Because a later draft save
+puts the submission back to `draft`, the form says so whenever what is
+stored is submitted, and the save reports the withdrawal. If the stored
+answers fail to load, no form is offered: saving would replace them with an
+empty one.
+
 **Known limitation:** `availability_entries` allows several bands per
 `(submission, work_date)`, but the staff form offers one per day. It renders
 the first and a re-save drops the rest. Nothing in v1 writes a second band,

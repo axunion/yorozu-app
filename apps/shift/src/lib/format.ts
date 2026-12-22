@@ -41,6 +41,13 @@ export function formatDeadline(ms: number): string {
   return formatWorkDate(toJstDateString(ms - 1));
 }
 
+/** An instant as "8/20(木) 18:05", in JST. */
+export function formatDateTime(ms: number): string {
+  const date = toJstDateString(ms);
+  const minutes = Math.floor((ms - jstDayRange(date).from) / 60_000);
+  return `${formatWorkDate(date)} ${formatMinutes(minutes)}`;
+}
+
 /** 300 -> "5.0時間", 285 -> "4.75時間". */
 export function formatHours(minutes: number): string {
   return `${(minutes / 60).toLocaleString("ja-JP", {

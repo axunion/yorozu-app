@@ -17,13 +17,14 @@ type Axis = { from: number; to: number };
  */
 function stack(rows: CoverageRow[], axis: Axis): CoverageRow[][] {
   const label = (axis.to - axis.from) * LABEL_SHARE;
+  const isMet = (row: CoverageRow) => row.assigned === row.required;
   const lines: { rows: CoverageRow[]; end: number }[] = [];
-  for (const row of [...rows].sort(
-    (a, b) => a.start_minutes - b.start_minutes,
-  )) {
-    const width = row.assigned === row.required ? 0 : label;
-    const start = Math.min(row.start_minutes, axis.to - width);
-    const end = Math.max(row.end_minutes, start + width);
+  const worded = rows
+    .filter((row) => !isMet(row))
+    .sort((a, b) => a.start_minutes - b.start_minutes);
+  for (const row of worded) {
+    const start = Math.min(row.start_minutes, axis.to - label);
+    const end = Math.max(row.end_minutes, start + label);
     const free = lines.find((line) => line.end <= start);
     if (free) {
       free.rows.push(row);
@@ -32,7 +33,12 @@ function stack(rows: CoverageRow[], axis: Axis): CoverageRow[][] {
       lines.push({ rows: [row], end });
     }
   }
-  return lines.map((line) => line.rows);
+  // Met bands paint nothing, so they can share the first line with anything.
+  const [first = [], ...rest] = lines.map((line) => line.rows);
+  const shared = [...first, ...rows.filter(isMet)].sort(
+    (a, b) => a.start_minutes - b.start_minutes,
+  );
+  return [shared, ...rest];
 }
 
 const stateOf = (row: CoverageRow) =>
@@ -108,7 +114,12 @@ export default function CoverageTimeline(props: {
           {(line) => (
             <For each={line.rows}>
               {(row, index) => (
-                <li class={index() === 0 ? styles.lane : styles.sameLane}>
+                <li
+                  class={index() === 0 ? styles.lane : styles.sameLane}
+                  classList={{
+                    [`${styles.firstLane}`]: index() === 0 && !!line.name,
+                  }}
+                >
                   <Show when={index() === 0 && line.name}>
                     {(id) => (
                       <span class={styles.name} aria-hidden="true">

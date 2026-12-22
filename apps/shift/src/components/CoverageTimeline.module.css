@@ -37,8 +37,9 @@
   margin-top: calc(-1 * var(--touch-target-min));
 }
 
-.lane {
-  border-bottom: 1px solid var(--color-border);
+/* A rule per position; its further lines read as one block. */
+.firstLane {
+  border-top: 1px solid var(--color-border);
 }
 
 .name {

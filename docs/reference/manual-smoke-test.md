@@ -70,7 +70,8 @@ product, which registration does not grant:
 3. **Create a period** — pick any date; the form derives the half-month.
 4. **Submit availability** — log in as a staff member (admin → Staff can
    invite one) and fill in the form at `/periods/:id/availability`. Save a
-   draft, then submit. Check that reopening it shows what you saved.
+   draft, then submit: a confirmation shows the time and the counts. Check that
+   reopening it shows what you saved.
 5. **Close submissions and build** — back as the owner, close submissions,
    then pick a day in the date rail, choose a staff member under a position
    and add them with a pattern or a custom time. Change a time in the row.

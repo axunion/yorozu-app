@@ -274,7 +274,7 @@ export default function BuilderPage() {
   /** Names the day when the manager has left it before the refusal came. */
   const reportOn = (workDate: string) => (message: string) =>
     setShiftError(
-      message && workDate !== selectedDate()
+      workDate !== selectedDate()
         ? `${formatWorkDate(workDate)}：${message}`
         : message,
     );
