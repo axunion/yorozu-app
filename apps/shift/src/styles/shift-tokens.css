@@ -42,6 +42,11 @@
   --color-saturday: #2556a8;
   --color-sunday: #b3261e;
 
+  /* ── Position dots, always beside the position's name ──────────────── */
+  --color-position-first: #3f37b8;
+  --color-position-second: #0b6e80;
+  --color-position-other: #7a4e1e;
+
   /* ── Shadows ─────────────────────────────────────────────────────── */
   --shadow-md: 0 0 0 1px var(--color-border); /* cards are outlined, flat */
 

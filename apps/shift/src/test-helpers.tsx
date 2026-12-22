@@ -44,7 +44,9 @@ export function mockFetch(routes: MockRoute[]) {
     return Promise.resolve({
       ok,
       status: route.status ?? (ok ? 200 : 400),
-      json: async () => route.json,
+      // A fresh copy each time, as from a real response: a store writes into
+      // the objects it is given, and fixtures are shared between tests.
+      json: async () => structuredClone(route.json),
     });
   });
 }

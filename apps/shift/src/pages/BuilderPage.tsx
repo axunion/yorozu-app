@@ -17,13 +17,24 @@ import {
   workedMinutes,
 } from "@yorozu/core";
 import { apiFetch, jsonFetch } from "@yorozu/core/client";
-import { Button, ErrorAlert } from "@yorozu/ui";
-import { createMemo, createSignal, onMount, Show } from "solid-js";
+import { Button, ConfirmDialog, ErrorAlert } from "@yorozu/ui";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  on,
+  onMount,
+  Show,
+} from "solid-js";
+import { createStore, reconcile } from "solid-js/store";
+import type { UpdateShift } from "../components/AssignmentRow";
 import Badge from "../components/Badge";
 import CostSummary from "../components/CostSummary";
 import DateRail from "../components/DateRail";
 import NonSubmitters from "../components/NonSubmitters";
-import ScheduleDay, { type NewShift } from "../components/ScheduleDay";
+import type { NewShift } from "../components/PositionGroup";
+import ScheduleDay from "../components/ScheduleDay";
 import WarningIcon from "../components/WarningIcon";
 import WarningsPanel from "../components/WarningsPanel";
 import ShiftLayout from "../layouts/ShiftLayout";
@@ -45,11 +56,20 @@ const STATUS_BADGE = {
 
 export default function BuilderPage() {
   const params = useParams<{ periodId: string }>();
-  const [schedule, setSchedule] = createSignal<ScheduleResponse | null>(null);
+  // A store, so a reload updates the rows in place: replacing them would drop
+  // the keyboard out of the field that was just edited.
+  const [state, setState] = createStore<{ schedule: ScheduleResponse | null }>({
+    schedule: null,
+  });
+  const schedule = () => state.schedule;
   const [members, setMembers] = createSignal<ShiftMemberResponse[]>([]);
   const [positions, setPositions] = createSignal<PositionResponse[]>([]);
   const [patterns, setPatterns] = createSignal<ShiftPatternResponse[]>([]);
   const [error, setError] = createSignal("");
+  const [loadError, setLoadError] = createSignal("");
+  const [positionsError, setPositionsError] = createSignal("");
+  const [rosterError, setRosterError] = createSignal("");
+  const [shiftError, setShiftError] = createSignal("");
   const [notice, setNotice] = createSignal("");
   const [loading, setLoading] = createSignal(true);
   const [busy, setBusy] = createSignal(false);
@@ -61,10 +81,11 @@ export default function BuilderPage() {
       `/api/shift/schedule/${params.periodId}`,
     );
     if (!result.ok || !result.data) {
-      setError(result.message ?? "シフトの取得に失敗しました。");
+      setLoadError(result.message ?? "シフトの取得に失敗しました。");
       return;
     }
-    setSchedule(result.data);
+    setLoadError("");
+    setState("schedule", reconcile(result.data));
   };
 
   onMount(async () => {
@@ -75,8 +96,13 @@ export default function BuilderPage() {
       loadSchedule(),
     ]);
     if (roster.ok && roster.data) setMembers(roster.data);
-    else setError(roster.message ?? "スタッフの取得に失敗しました。");
+    else setRosterError(roster.message ?? "スタッフの取得に失敗しました。");
     if (positionList.ok && positionList.data) setPositions(positionList.data);
+    else {
+      setPositionsError(
+        positionList.message ?? "ポジションの取得に失敗しました。",
+      );
+    }
     if (patternList.ok && patternList.data) setPatterns(patternList.data);
     // Once, on opening: a later reload must not move the manager off the day
     // they are filling just because it is no longer the first short one.
@@ -87,6 +113,12 @@ export default function BuilderPage() {
     );
     setLoading(false);
   });
+
+  /** Offline, every request fails with the same words: say them once. */
+  const errors = () =>
+    [
+      ...new Set([error(), loadError(), positionsError(), rosterError()]),
+    ].filter(Boolean);
 
   const memberById = createMemo(() => new Map(members().map((m) => [m.id, m])));
   const positionById = createMemo(
@@ -159,23 +191,35 @@ export default function BuilderPage() {
     return members().filter((m) => !submitted.has(m.id));
   });
 
-  const write = async (
+  // One write at a time, each followed by its reload: a PATCH replaces the
+  // whole shift, so its body has to be built on the previous write's result.
+  let queue: Promise<unknown> = Promise.resolve();
+
+  const write = (
     run: () => Promise<{ ok: boolean; message?: string }>,
-  ) => {
+    report: (message: string) => void,
+  ): Promise<boolean> => {
+    // On the press, not when its turn comes: a refusal that lands in between
+    // has not been read yet.
     setError("");
+    setShiftError("");
     setNotice("");
-    setBusy(true);
-    try {
-      const result = await run();
-      if (!result.ok) {
-        setError(result.message ?? "更新に失敗しました。");
-        return false;
+    const result = queue.then(async () => {
+      setBusy(true);
+      try {
+        const result = await run();
+        if (!result.ok) {
+          report(result.message ?? "更新に失敗しました。");
+          return false;
+        }
+        await loadSchedule();
+        return true;
+      } finally {
+        setBusy(false);
       }
-      await loadSchedule();
-      return true;
-    } finally {
-      setBusy(false);
-    }
+    });
+    queue = result;
+    return result;
   };
 
   const staffing = createMemo(() => staffingOf(coverageRows()));
@@ -195,6 +239,13 @@ export default function BuilderPage() {
       };
     });
   });
+
+  const dayWarnings = createMemo(() =>
+    warnings().filter((warning) => warning.work_date === selectedDate()),
+  );
+
+  // A refusal belongs to the day it happened on.
+  createEffect(on(selectedDate, () => setShiftError("")));
 
   const neighbour = (offset: number) =>
     dates()[dates().indexOf(selectedDate()) + offset];
@@ -220,30 +271,88 @@ export default function BuilderPage() {
       : "シフト作成";
   };
 
-  const addShift = (workDate: string, shift: NewShift) =>
-    write(() =>
-      jsonFetch<ShiftResponse>("/api/shift/shifts", "POST", {
-        ...shift,
-        period_id: params.periodId,
-        work_date: workDate,
-      }),
+  /** Names the day when the manager has left it before the refusal came. */
+  const reportOn = (workDate: string) => (message: string) =>
+    setShiftError(
+      message && workDate !== selectedDate()
+        ? `${formatWorkDate(workDate)}：${message}`
+        : message,
     );
 
-  const deleteShift = (shiftId: string) =>
-    write(() => apiFetch(`/api/shift/shifts/${shiftId}`, { method: "DELETE" }));
+  const addShift = (shift: NewShift) => {
+    const work_date = selectedDate();
+    return write(
+      () =>
+        jsonFetch<ShiftResponse>("/api/shift/shifts", "POST", {
+          ...shift,
+          period_id: params.periodId,
+          work_date,
+        }),
+      reportOn(work_date),
+    );
+  };
+
+  const updateShift: UpdateShift = (shiftId, patch) =>
+    write(async () => {
+      const shift = shifts().find((s) => s.id === shiftId);
+      if (!shift) return { ok: false, message: "シフトが見つかりません。" };
+      const { id: _, ...current } = shift;
+      const saved = { ...current, ...patch(shift) };
+      const result = await jsonFetch(
+        `/api/shift/shifts/${shiftId}`,
+        "PATCH",
+        saved,
+      );
+      // Kept even if the reload fails, or the next edit would send the old
+      // values back.
+      if (result.ok) {
+        setState("schedule", "shifts", (s) => s.id === shiftId, saved);
+      }
+      return result;
+    }, reportOn(selectedDate()));
+
+  /** The button that opened the dialog is gone, and focus with it. */
+  const focusDay = () => dayHeading?.focus({ preventScroll: true });
+
+  const deleteShift = async (shiftId: string) => {
+    const deleted = await write(
+      () => apiFetch(`/api/shift/shifts/${shiftId}`, { method: "DELETE" }),
+      reportOn(selectedDate()),
+    );
+    if (deleted) setTimeout(focusDay);
+  };
 
   const transition = async (action: "close-submissions" | "publish") => {
-    const done = await write(() =>
-      jsonFetch(`/api/shift/periods/${params.periodId}/${action}`, "POST", {}),
+    const done = await write(
+      () =>
+        jsonFetch(
+          `/api/shift/periods/${params.periodId}/${action}`,
+          "POST",
+          {},
+        ),
+      setError,
     );
     if (done) {
+      setTimeout(focusDay);
       setNotice(
         action === "publish"
-          ? "公開しました。スタッフの画面に表示されます。"
-          : "希望の受付を締め切りました。",
+          ? "公開しました。スタッフの画面に表示されます。このあとの修正もすぐに反映されます。"
+          : "希望の受付を締め切りました。スタッフは希望を変更できなくなりました。",
       );
     }
   };
+
+  const closeDescription = () =>
+    `${
+      nonSubmitters().length > 0
+        ? `未提出のスタッフが${nonSubmitters().length}名います。`
+        : ""
+    }締め切ると、スタッフは希望を変更できなくなります。`;
+
+  const publishDescription = () =>
+    `${
+      staffing().short > 0 ? `不足が${staffing().short}人分あります。` : ""
+    }公開すると、スタッフが自分のシフトを見られるようになります。公開後も修正できます。`;
 
   const exportCsv = () => {
     const period = schedule()?.period;
@@ -285,18 +394,18 @@ export default function BuilderPage() {
               <Badge kind={STATUS_BADGE[data().period.status]}>
                 {PERIOD_STATUS_LABEL[data().period.status]}
               </Badge>
-              <Show when={members().length > 0}>
-                <span class={styles.submissions}>
+              <span class={styles.submissions}>
+                <Show when={members().length > 0}>
                   提出 {members().length - nonSubmitters().length} /{" "}
-                  {members().length}名　締切{" "}
-                  {formatDeadline(data().period.submission_deadline)}
-                </span>
-              </Show>
+                  {members().length}名　
+                </Show>
+                締切 {formatDeadline(data().period.submission_deadline)}
+              </span>
               <div class={styles.actions}>
                 <Show when={staffing().short > 0}>
                   <Badge kind="shortage">{`不足 計 ${staffing().short}`}</Badge>
                 </Show>
-                <Show when={warnings().length > 0}>
+                <Show when={members().length > 0 && warnings().length > 0}>
                   <Badge kind="warning">
                     <WarningIcon />
                     確認 {warnings().length}
@@ -310,20 +419,30 @@ export default function BuilderPage() {
                   CSV出力
                 </Button>
                 <Show when={data().period.status === "collecting"}>
-                  <Button
-                    disabled={busy()}
-                    onClick={() => transition("close-submissions")}
-                  >
-                    希望を締め切る
-                  </Button>
+                  <ConfirmDialog
+                    triggerLabel="希望を締め切る"
+                    triggerVariant="primary"
+                    triggerSize="md"
+                    triggerDisabled={busy()}
+                    title="希望の受付を締め切りますか？"
+                    description={closeDescription()}
+                    confirmLabel="締め切る"
+                    confirmVariant="primary"
+                    onConfirm={() => transition("close-submissions")}
+                  />
                 </Show>
                 <Show when={data().period.status === "building"}>
-                  <Button
-                    disabled={busy()}
-                    onClick={() => transition("publish")}
-                  >
-                    公開する
-                  </Button>
+                  <ConfirmDialog
+                    triggerLabel="公開する"
+                    triggerVariant="primary"
+                    triggerSize="md"
+                    triggerDisabled={busy()}
+                    title="シフトを公開しますか？"
+                    description={publishDescription()}
+                    confirmLabel="公開する"
+                    confirmVariant="primary"
+                    onConfirm={() => transition("publish")}
+                  />
                 </Show>
               </div>
             </>
@@ -333,9 +452,13 @@ export default function BuilderPage() {
       backHref="/"
       backLabel="期間一覧"
     >
-      <Show when={error()}>
-        <ErrorAlert>{error()}</ErrorAlert>
-      </Show>
+      <For each={errors()}>
+        {(message) => (
+          <div class={styles.error}>
+            <ErrorAlert>{message}</ErrorAlert>
+          </div>
+        )}
+      </For>
       <p class={styles.notice} role="status">
         {notice()}
       </p>
@@ -347,7 +470,7 @@ export default function BuilderPage() {
         <Show
           when={schedule()}
           fallback={
-            <Show when={!error()}>
+            <Show when={!loadError()}>
               <p class={styles.empty}>期間が見つかりません。</p>
             </Show>
           }
@@ -375,10 +498,13 @@ export default function BuilderPage() {
                 members={members()}
                 submissions={data().submissions ?? []}
                 positions={positions()}
+                positionsKnown={!positionsError()}
                 patterns={patterns()}
                 nameOf={nameOf}
-                positionNameOf={positionNameOf}
+                warnings={dayWarnings()}
+                error={shiftError()}
                 onAdd={addShift}
+                onUpdate={updateShift}
                 onDelete={deleteShift}
                 busy={busy()}
               />

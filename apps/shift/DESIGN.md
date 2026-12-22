@@ -44,6 +44,7 @@ member) before it reads anything else.
 | Shortage | `--color-shortage-solid` / `-solid-foreground` / `-bg` / `-fg` / `-border` | Fewer people scheduled than required |
 | Surplus | `--color-surplus-bg` / `-fg` / `-border` | More people than required |
 | Warning triangle | `--color-warning-mark` | The `WarningIcon` fill, never text |
+| Position dot | `--color-position-first` / `-second` / `-other` | Marks the builder's first and second position; the rest share the third. Always beside the name |
 | Weekend | `--color-saturday` / `--color-sunday` | The weekday initial of a date, nothing else |
 
 A solid red fill means shortage and only shortage: it is the strongest mark on
@@ -79,6 +80,17 @@ Inherited from the base scale. Two rules specific to this app:
   change, never colour alone.
 - **Time inputs** — native `<input type="time">`, min 44px tall. The platform
   picker beats anything hand-rolled on a phone.
+- **Coverage timeline** — the builder's required bands against the clock, one
+  lane per position. Shortage is a solid red bar and a button that starts
+  filling it (not a button when the position is retired); surplus is a dashed blue-grey outline; a met band paints nothing.
+  The whole day is always in view: a band too short for its words gets a line
+  of its own rather than a wider, scrolling axis.
+- **Assignment rows** — grouped by position, each field saved as soon as it is
+  chosen and put back if the API refuses it. Times are native selects in
+  15-minute steps running to `29:00`, so an overnight end is picked like any
+  other. The member's own request sits beside the assignment on every row.
+- **Staff choice** — one `<optgroup>` per answer, 勤務可 → 未定 → 未提出 →
+  休み希望. Days off come last but are never hidden.
 - **Dropdowns** — native `<select>`, the same exception and for the same
   reason: on a phone the OS wheel picker beats a custom listbox. This is the only app in the
   monorepo that does not use `@yorozu/ui`'s Kobalte `Select`; use `Select`
@@ -96,6 +108,8 @@ Inherited from the base scale. Two rules specific to this app:
   shows none, because nothing was measured.
 - **Dates in the builder's rail and day heading** — `WorkDate`, which colours
   the weekday initial at the weekend.
+- **Confirmation** — `ConfirmDialog` before 希望を締め切る and 公開する, naming
+  what is still open (未提出, 不足) without blocking on it.
 - **Buttons** — `@yorozu/ui`'s `Button`. Draft saves are `secondary`, the
   submit action is the default primary.
 - **Errors** — `@yorozu/ui`'s `ErrorAlert`, wrapped in `<Show>`.
@@ -148,7 +162,9 @@ Flat. The header is white over a 1px line, and `--shadow-md` is overridden to a
 One breakpoint, `1200px`, and only for the builder: three panes above it, and
 below it the date rail (a strip that scrolls sideways in its own container),
 then the day, then the side panel. Opening a day from the side panel moves
-focus to the day's heading, which also scrolls it into view when stacked. Adding
+focus to the day's heading, which also scrolls it into view when stacked. The
+day pane is a size container: its assignment rows are one line each from 47rem
+of pane width and stack into short cards below that. Adding
 another breakpoint should be a deliberate decision rather than a reflex.
 
 The staff screens adapt by flow instead: day and shift rows are `flex-wrap`
@@ -176,7 +192,8 @@ Errors through ErrorAlert."
 when **three** apps need the identical thing — the same rule admin and order
 follow.
 
-Concretely: the choice-button group, the day row, the date rail and the coverage bands are this
+Concretely: the choice-button group, the day row, the date rail, the coverage timeline and
+the assignment rows are this
 app's, even though admin has visually similar controls. They encode shift
 semantics, and merging them would make `@yorozu/ui` a component library, which
 it deliberately is not.

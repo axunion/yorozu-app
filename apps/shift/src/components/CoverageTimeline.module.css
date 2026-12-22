@@ -1,0 +1,122 @@
+.timeline {
+  --lane-name-width: 4.5rem;
+  --label-width: 2.75rem;
+
+  margin-bottom: var(--space-4);
+  padding-right: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.axis {
+  position: relative;
+  height: 1.25rem;
+  margin-left: var(--lane-name-width);
+  color: var(--color-muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.tick {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.lanes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The first band of a line draws the lane; the rest are laid over it. */
+.lane,
+.sameLane {
+  position: relative;
+  height: var(--touch-target-min);
+}
+
+.sameLane {
+  margin-top: calc(-1 * var(--touch-target-min));
+}
+
+.lane {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.name {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  width: calc(var(--lane-name-width) - var(--space-2));
+  height: 100%;
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-tight);
+}
+
+/* The position's own heading further down has the name in full. */
+.name > span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.track {
+  position: absolute;
+  inset: 0 0 0 var(--lane-name-width);
+  pointer-events: none;
+}
+
+.shortage,
+.surplus,
+.met {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--label-width);
+  padding: 0 var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.shortage {
+  z-index: 1;
+  background: var(--color-shortage-solid);
+  color: var(--color-shortage-solid-foreground);
+}
+
+.fill {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* The bar is slimmer than its lane; the press area is not. */
+.fill::after {
+  position: absolute;
+  inset: -5px -1px;
+  content: "";
+}
+
+.surplus {
+  border: 1px dashed var(--color-surplus-fg);
+  background: var(--color-surplus-bg);
+  color: var(--color-surplus-fg);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

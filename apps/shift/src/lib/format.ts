@@ -50,6 +50,11 @@ export function formatHours(minutes: number): string {
   })}時間`;
 }
 
+/** 45 -> "45分", 0 -> "なし". */
+export function formatBreak(minutes: number): string {
+  return minutes === 0 ? "なし" : `${minutes}分`;
+}
+
 /** Period statuses, as a manager reads them. */
 export const PERIOD_STATUS_LABEL = {
   collecting: "希望受付中",

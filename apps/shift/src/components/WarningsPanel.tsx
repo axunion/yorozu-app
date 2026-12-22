@@ -29,16 +29,23 @@ export default function WarningsPanel(props: {
   const visible = () =>
     showAll() ? sorted() : sorted().slice(0, INITIAL_COUNT);
 
+  let list: HTMLUListElement | undefined;
+  // The button goes away with its own press, so focus moves to what it added.
+  const expand = () => {
+    setShowAll(true);
+    (list?.children[INITIAL_COUNT] as HTMLElement | undefined)?.focus();
+  };
+
   return (
     <Panel title={`確認してください（${props.warnings.length}件）`}>
       <Show
         when={sorted().length > 0}
         fallback={<p class={styles.none}>確認することはありません。</p>}
       >
-        <ul class={styles.list}>
+        <ul class={styles.list} ref={list}>
           <For each={visible()}>
             {(warning) => (
-              <li class={styles.item}>
+              <li class={styles.item} tabindex="-1">
                 <WarningIcon />
                 <span class={styles.what}>{WARNING_LABEL[warning.code]}</span>
                 <Show
@@ -69,7 +76,7 @@ export default function WarningsPanel(props: {
             size="sm"
             fullWidth
             class={styles.more}
-            onClick={() => setShowAll(true)}
+            onClick={expand}
           >
             残り{sorted().length - visible().length}件を表示
           </Button>

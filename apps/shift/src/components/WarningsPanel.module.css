@@ -49,9 +49,3 @@
   color: var(--color-muted-foreground);
   font-size: var(--text-xs);
 }
-
-@media (min-width: 1200px) and (pointer: fine) {
-  .open {
-    min-height: 0;
-  }
-}

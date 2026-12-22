@@ -72,9 +72,11 @@ product, which registration does not grant:
    invite one) and fill in the form at `/periods/:id/availability`. Save a
    draft, then submit. Check that reopening it shows what you saved.
 5. **Close submissions and build** — back as the owner, close submissions,
-   then pick a day in the date rail and assign shifts from the pattern
-   buttons. Watch its badge move between 不足 / 充足 / 過剰, and give somebody a 10-hour shift to see the
-   labour warning appear without blocking anything.
+   then pick a day in the date rail, choose a staff member under a position
+   and add them with a pattern or a custom time. Change a time in the row.
+   Watch the day's badge in the rail move between 不足 / 充足 / 過剰, and give
+   somebody a 10-hour shift to see the labour warning appear without blocking
+   anything.
 6. **Publish and read it back** — publish, then log in as the staff member
    again: their own shifts should be listed, and nobody else's.
 7. **CSV** — export from the builder and open the file; the Japanese must

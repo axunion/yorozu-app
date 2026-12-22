@@ -1,0 +1,137 @@
+.group {
+  /* staff, time, break, worked, request, warnings, delete */
+  --assignment-columns: minmax(7rem, 1.2fr) 11.5rem 4.75rem 4rem
+    minmax(6.5rem, 1fr) minmax(6.5rem, 1fr) auto;
+
+  padding: var(--space-3) 0 var(--space-4);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  overflow-wrap: anywhere;
+}
+
+.title::before {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-position-other);
+  content: "";
+}
+
+.title[data-tone="0"]::before {
+  background: var(--color-position-first);
+}
+
+.title[data-tone="1"]::before {
+  background: var(--color-position-second);
+}
+
+.required,
+.hint,
+.empty {
+  color: var(--color-muted-foreground);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  margin: var(--space-2) 0;
+}
+
+.columns {
+  display: none;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adder {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+}
+
+.fields,
+.patterns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Pattern names are the owner's own and can run past a phone's width. */
+.patterns > button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.staff {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 20rem;
+}
+
+.time {
+  display: grid;
+  flex: 0 1 11.5rem;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.break {
+  display: grid;
+  grid-template-columns: auto 5rem;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-muted-foreground);
+  font-size: var(--text-xs);
+}
+
+@container (min-width: 47rem) {
+  .columns {
+    display: grid;
+    grid-template-columns: var(--assignment-columns);
+    gap: var(--space-2);
+    margin: var(--space-2) 0 0;
+    padding: var(--space-1) 0;
+    background: var(--color-surface-sunken);
+    color: var(--color-muted-foreground);
+    font-size: var(--text-xs);
+    font-weight: var(--font-semibold);
+  }
+
+  .columns > :first-child {
+    padding-left: var(--space-2);
+  }
+
+  /* Holds the place of the rows' delete button. */
+  .columns > :last-child {
+    width: 3.5rem;
+  }
+
+  .right {
+    text-align: right;
+  }
+}

@@ -138,6 +138,18 @@ selection. The title row totals the period's shortages and warnings, and
 counts who has submitted against the deadline. The deadline is stored as the
 exclusive end of a day and is shown as that day.
 
+Assignments are grouped by position, with a last group, その他のポジション, for
+shifts whose position is unset or retired. A new shift is added inside a
+position's group, by pattern or at a custom time that starts out as the
+position's first short band; only a store with no positions adds without one.
+Staff, start, end and break are edited in the row and saved one by one. `PATCH`
+replaces the whole shift, so the screen sends every field, `note` included, and
+runs its writes one after another so that each body is built on the previous
+result. A refused edit puts the row back and shows the API's reason.
+
+Closing submissions and publishing ask for confirmation first, naming the
+members who have not submitted or the people still missing.
+
 Coverage, labour warnings and cost are **computed, never persisted**. The
 API returns rows; the SPA calls the pure functions in
 `packages/core/src/domain/shift.ts`, so the judgement lives in one
@@ -158,11 +170,13 @@ unit-tested place and the routes stay thin.
   (which do include unpriced members) and a per-member breakdown.
 - **Non-submitters** — members with no `submitted` submission. A *draft*
   submission does not count. v1 shows the list; it sends no reminders.
-- **Availability on the selected day** (`dayAvailability`) — every member with
-  what they asked for that date: 勤務可 with the band, 休み希望, 未定 (left
-  blank on a submitted form) or 未提出 (no submitted submission). The
-  「スタッフを選ぶ」 options carry the same label and are ordered available
-  → 未定 → 未提出 → 休み希望.
+- **Availability on the selected day** (`dayAvailability`) — what a member
+  asked for that date: 勤務可 with the band, 休み希望, 未定 (left blank on a
+  submitted form) or 未提出 (no submitted submission). Each row shows its
+  member's (with the member's warnings for that day, on each of their rows,
+  because a warning does not say which shift; weekly ones have no day and stay
+  in the side panel), and the staff dropdowns group everybody by it: available → 未定 →
+  未提出 → 休み希望.
 - **Availability warnings** (`availabilityWarnings`) — `ON_REQUESTED_DAY_OFF`
   for a shift on a requested day off, `OUTSIDE_AVAILABLE_BAND` for a shift
   not inside any submitted band (touching bands count as one). Reported

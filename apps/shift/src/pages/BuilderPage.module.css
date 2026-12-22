@@ -64,3 +64,7 @@
     --touch-target-min: 36px;
   }
 }
+
+.error {
+  margin-bottom: var(--space-4);
+}

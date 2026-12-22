@@ -45,6 +45,7 @@ describe("WarningsPanel", () => {
 
     expect(screen.getAllByRole("listitem")).toHaveLength(8);
     expect(screen.queryByRole("button", { name: /残り/ })).toBeNull();
+    expect(document.activeElement).toBe(screen.getAllByRole("listitem")[6]);
   });
 
   it("says so when there is nothing to check", () => {
