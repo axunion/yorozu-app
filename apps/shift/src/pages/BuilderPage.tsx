@@ -43,16 +43,11 @@ import {
   formatDeadline,
   formatMinutes,
   formatWorkDate,
+  PERIOD_STATUS_BADGE,
   PERIOD_STATUS_LABEL,
 } from "../lib/format";
 import { staffingOf } from "../lib/staffing";
 import styles from "./BuilderPage.module.css";
-
-const STATUS_BADGE = {
-  collecting: "accepting",
-  building: "building",
-  published: "published",
-} as const;
 
 export default function BuilderPage() {
   const params = useParams<{ periodId: string }>();
@@ -391,7 +386,7 @@ export default function BuilderPage() {
         <Show when={!loading() && schedule()}>
           {(data) => (
             <>
-              <Badge kind={STATUS_BADGE[data().period.status]}>
+              <Badge kind={PERIOD_STATUS_BADGE[data().period.status]}>
                 {PERIOD_STATUS_LABEL[data().period.status]}
               </Badge>
               <span class={styles.submissions}>

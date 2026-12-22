@@ -59,12 +59,14 @@ render them as errors, and never let one block a save.
 
 ## 3. Typography Rules
 
-Inherited from the base scale. Two rules specific to this app:
+Inherited from the base scale. Three rules specific to this app:
 
 - **Times and dates are tabular.** Any element showing `09:00–17:00`, worked
   hours, a headcount, or a yen figure sets `font-variant-numeric: tabular-nums`,
-  so columns of them line up down a grid. That includes the secondary line
-  (`.shiftMeta`), not just the band itself.
+  so columns of them line up down a grid. That includes the secondary line, not
+  just the band itself.
+- **A member's own time is the largest text in its row** (`--text-xl`). It is
+  what they open マイシフト for; the date, hours and break stay smaller.
 - **A date is never bare.** Always render through `formatWorkDate` so the
   weekday is present: `9/1(火)`. Half the errors in scheduling are somebody
   reading the wrong day of the week.
@@ -109,9 +111,12 @@ Inherited from the base scale. Two rules specific to this app:
   the screen, with the outcome of a save, an error, or the reason 提出する is
   disabled right above them. Sticky, so it takes its own room after the last
   day instead of covering it.
-- **Panels** — the builder uses this app's `Panel`: a heading strip over dense
-  content, and a landmark named by its heading. Everywhere else,
+- **Panels** — the builder and マイシフト use this app's `Panel`: a heading strip
+  over dense content, and a landmark named by its heading. Everywhere else,
   `@yorozu/ui`'s `Card`, one per logical group.
+- **Own shifts** — date on the left, time large on the right, with 実働 and 休憩
+  under it. Today's row is tinted and says 今日; shifts of earlier days say 終了, once
+  an overnight one has really ended, with their date and time in grey. An end past midnight adds 「翌1:00まで」 to `25:00`.
 - **Badges** — `Badge`, one or two words per state. The day rail shows one
   staffing badge per day, shortage first; a day with no staffing requirement
   shows none, because nothing was measured.

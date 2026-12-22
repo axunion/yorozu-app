@@ -200,10 +200,13 @@ break, worked minutes), BOM-prefixed so Excel reads the Japanese correctly.
 
 ## Staff's own schedule (`/`)
 
-The newest period's published shifts, with worked hours per row, plus a link
-to the submission form while a period is collecting. An unpublished period
-says so rather than rendering nothing — "not published yet" and "no shifts
-assigned" are different states and read differently.
+Staff see the newest period with its status, and a link to the availability
+form for every period that is `collecting`, with its deadline. Once the period
+is published, their own shifts are listed under their count and total worked
+hours, with today and the days gone by marked from the JST date; an overnight
+shift counts as over only once it has ended. An unpublished period says so rather than rendering nothing — "not published yet"
+and "no shifts assigned" are different answers. Position names are left out:
+the positions endpoint is owner-only.
 
 ## Login
 

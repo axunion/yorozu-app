@@ -57,16 +57,29 @@ export function formatHours(minutes: number): string {
   })}時間`;
 }
 
+/** 420 -> "7時間", 450 -> "7時間30分": how a member reads their own hours. */
+export function formatDuration(minutes: number): string {
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)}時間${rest > 0 ? `${rest}分` : ""}`;
+}
+
 /** 45 -> "45分", 0 -> "なし". */
 export function formatBreak(minutes: number): string {
   return minutes === 0 ? "なし" : `${minutes}分`;
 }
 
-/** Period statuses, as a manager reads them. */
+/** Period statuses, in words. */
 export const PERIOD_STATUS_LABEL = {
   collecting: "希望受付中",
   building: "作成中",
   published: "公開済み",
+} as const;
+
+/** Which badge a period's status wears. */
+export const PERIOD_STATUS_BADGE = {
+  collecting: "accepting",
+  building: "building",
+  published: "published",
 } as const;
 
 /** 12345 -> "¥12,345". */

@@ -2,8 +2,8 @@ import { createUniqueId, type JSX, Show } from "solid-js";
 import styles from "./Panel.module.css";
 
 /**
- * A titled block of the builder: a heading strip over dense content. Named
- * by its heading, so each pane is a landmark of its own.
+ * A titled block: a heading strip over dense content. Named
+ * by its heading, so each one is a landmark of its own.
  */
 export default function Panel(props: {
   title: string;
