@@ -1,17 +1,41 @@
 .day {
-  padding: var(--space-4) 0;
-  border-bottom: 1px solid var(--color-border);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
-.day:last-child {
-  border-bottom: none;
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .date {
-  margin: 0 0 var(--space-2);
+  margin: 0;
   font-size: var(--text-base);
   font-weight: var(--font-semibold);
   color: var(--color-foreground);
+  /* Focused from the warnings panel; clear of the sticky header. */
+  scroll-margin-top: calc(var(--shift-header-height) + var(--space-4));
+}
+
+.step {
+  min-width: var(--touch-target-min);
+}
+
+.totals {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  color: var(--color-muted-foreground);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
 }
 
 .coverage,
@@ -80,8 +104,7 @@
 }
 
 .wishDayOff {
-  border-color: var(--color-shortage-border);
-  color: var(--color-shortage-fg);
+  background: var(--color-surface-sunken);
 }
 
 .shift {

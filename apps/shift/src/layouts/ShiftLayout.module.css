@@ -8,8 +8,9 @@
   top: 0;
   z-index: 10;
   height: var(--shift-header-height);
-  background: var(--color-primary);
-  color: var(--color-primary-foreground);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-foreground);
 }
 
 .headerInner {
@@ -22,29 +23,74 @@
   padding: 0 var(--space-4);
 }
 
+.product {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--font-semibold);
+}
+
+.product::before {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  content: "";
+}
+
+.nav {
+  display: flex;
+  flex: none;
+}
+
+.navLink,
 .back,
 .logout {
-  min-height: var(--touch-target-min);
   display: inline-flex;
   align-items: center;
+  min-height: var(--touch-target-min);
   padding: 0 var(--space-2);
   border: none;
   background: none;
-  color: inherit;
+  color: var(--color-muted-foreground);
   font: inherit;
-  cursor: pointer;
+  font-size: var(--text-sm);
   text-decoration: none;
+  cursor: pointer;
 }
 
+.navLink {
+  font-weight: var(--font-semibold);
+}
+
+.navLink[aria-current="page"] {
+  color: var(--color-primary);
+}
+
+.navLink:hover,
 .back:hover,
 .logout:hover {
   text-decoration: underline;
 }
 
+.back {
+  padding-left: 0;
+  color: var(--color-primary);
+}
+
+.logout {
+  flex: none;
+  padding-right: 0;
+}
+
 .storeName {
   flex: 1;
-  font-weight: var(--font-semibold);
+  min-width: 0;
   overflow: hidden;
+  color: var(--color-muted-foreground);
+  font-size: var(--text-sm);
+  text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -52,11 +98,25 @@
 .main {
   max-width: var(--container-content);
   margin: 0 auto;
-  padding: var(--space-5) var(--space-4) var(--space-10);
+  padding: var(--space-3) var(--space-4) var(--space-10);
+}
+
+/* Below the two rules it widens, whose specificity it shares. */
+.wide {
+  max-width: var(--container-wide);
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 .title {
-  margin: 0 0 var(--space-5);
+  margin: 0;
   font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
   color: var(--color-foreground);
 }

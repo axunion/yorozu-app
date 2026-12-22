@@ -130,6 +130,14 @@ Shifts are written through `POST`/`PATCH`/`DELETE /api/shift/shifts`:
 - **409** when the member already has an overlapping shift, overnight bands
   included.
 
+The screen shows **one day at a time**. A rail lists every day of the period
+with its staffing (不足 N, else 過剰 N, else 充足; nothing when the day has no
+requirement) and its number of dated warnings. It opens on the first short
+day, or the first day when none is short, and a write never moves the
+selection. The title row totals the period's shortages and warnings, and
+counts who has submitted against the deadline. The deadline is stored as the
+exclusive end of a day and is shown as that day.
+
 Coverage, labour warnings and cost are **computed, never persisted**. The
 API returns rows; the SPA calls the pure functions in
 `packages/core/src/domain/shift.ts`, so the judgement lives in one
@@ -146,10 +154,11 @@ unit-tested place and the routes stay thin.
   **Warnings are advisory and never block a save or a publish.**
 - **Cost** — hourly wage × worked minutes. A member with no recorded wage is
   named as unpriced rather than counted as free, so a total is never quietly
-  too low.
+  too low. Shown for the selected day and the whole period, with worked hours
+  (which do include unpriced members) and a per-member breakdown.
 - **Non-submitters** — members with no `submitted` submission. A *draft*
   submission does not count. v1 shows the list; it sends no reminders.
-- **Availability on each day card** (`dayAvailability`) — every member with
+- **Availability on the selected day** (`dayAvailability`) — every member with
   what they asked for that date: 勤務可 with the band, 休み希望, 未定 (left
   blank on a submitted form) or 未提出 (no submitted submission). The
   「スタッフを選ぶ」 options carry the same label and are ordered available
@@ -158,7 +167,7 @@ unit-tested place and the routes stay thin.
   for a shift on a requested day off, `OUTSIDE_AVAILABLE_BAND` for a shift
   not inside any submitted band (touching bands count as one). Reported
   once per member, date and code, however many shifts break it. Listed with the labour warnings under
-  「確認してください」, and just as advisory: a manager may have agreed the
+  「確認してください」, where a dated warning opens its day, and just as advisory: a manager may have agreed the
   change with the member. 未定 and 未提出 days raise nothing.
 
 Members show as their display name, falling back to the email.
@@ -189,7 +198,7 @@ a verified login lands back in this SPA rather than in admin. See [authenticatio
 - **Standing per-member availability rules.** "Copy the previous period"
   carries the same information without a table.
 - **Per-date requirement overrides** (holidays).
-- **A member × date grid overview** of the half-month; the builder is a
-  vertical list of day cards.
+- **A member × date grid overview** of the half-month; the builder shows one
+  day at a time beside a list of the days.
 - **Plan/pricing enforcement.** `subscriptions.plan` exists and is unused.
 - No time clock, attendance or payroll.

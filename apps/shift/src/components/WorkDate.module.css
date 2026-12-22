@@ -1,0 +1,13 @@
+.date {
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.saturday {
+  color: var(--color-saturday);
+}
+
+.sunday {
+  color: var(--color-sunday);
+}

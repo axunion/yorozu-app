@@ -1,58 +1,81 @@
-import type {
-  AvailabilityWarning,
-  AvailabilityWarningCode,
-  LaborWarning,
-  LaborWarningCode,
-} from "@yorozu/core";
-import { Card } from "@yorozu/ui";
-import { For, Show } from "solid-js";
+import { Button } from "@yorozu/ui";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import { formatWorkDate } from "../lib/format";
+import { type ShiftWarning, WARNING_LABEL } from "../lib/warnings";
+import Panel from "./Panel";
+import WarningIcon from "./WarningIcon";
 import styles from "./WarningsPanel.module.css";
 
-const MESSAGE: Record<LaborWarningCode | AvailabilityWarningCode, string> = {
-  DAILY_OVER_8H: "1日8時間を超えています",
-  WEEKLY_OVER_40H: "週40時間を超えています",
-  BREAK_REQUIRED_45: "6時間超の勤務に45分以上の休憩が必要です",
-  BREAK_REQUIRED_60: "8時間超の勤務に60分以上の休憩が必要です",
-  NO_REST_DAY: "7日連続の勤務になっています",
-  OVER_WEEKLY_CAP: "本人の上限時間を超えています",
-  MINOR_LATE_NIGHT: "18歳未満が深夜帯に入っています",
-  ON_REQUESTED_DAY_OFF: "休み希望の日に入っています",
-  OUTSIDE_AVAILABLE_BAND: "希望の時間帯から外れています",
-};
+/** Past this many, a rough first draft would bury the panels below. */
+const INITIAL_COUNT = 6;
 
 /**
  * Advisory only — nothing here blocks publishing. The wording says
  * "確認してください", never "エラー", because a manager may have a reason.
  */
 export default function WarningsPanel(props: {
-  warnings: (LaborWarning | AvailabilityWarning)[];
+  warnings: ShiftWarning[];
   nameOf: (memberId: string) => string;
+  onOpenDay: (workDate: string) => void;
 }) {
+  // By date; whole-week warnings carry none and go last.
+  const sorted = createMemo(() =>
+    [...props.warnings].sort((a, b) =>
+      (a.work_date ?? "9999").localeCompare(b.work_date ?? "9999"),
+    ),
+  );
+
+  const [showAll, setShowAll] = createSignal(false);
+  const visible = () =>
+    showAll() ? sorted() : sorted().slice(0, INITIAL_COUNT);
+
   return (
-    <Card title="確認してください" class={styles.panel}>
+    <Panel title={`確認してください（${props.warnings.length}件）`}>
       <Show
-        when={props.warnings.length > 0}
-        fallback={<p class={styles.none}>気になる点はありません。</p>}
+        when={sorted().length > 0}
+        fallback={<p class={styles.none}>確認することはありません。</p>}
       >
         <ul class={styles.list}>
-          <For each={props.warnings}>
+          <For each={visible()}>
             {(warning) => (
               <li class={styles.item}>
-                <span class={styles.who}>
-                  {props.nameOf(warning.member_id)}
-                </span>
-                <Show when={warning.work_date}>
+                <WarningIcon />
+                <span class={styles.what}>{WARNING_LABEL[warning.code]}</span>
+                <Show
+                  when={warning.work_date}
+                  fallback={
+                    <span class={styles.who}>
+                      {props.nameOf(warning.member_id)}
+                    </span>
+                  }
+                >
                   {(date) => (
-                    <span class={styles.when}>{formatWorkDate(date())}</span>
+                    <button
+                      type="button"
+                      class={styles.open}
+                      onClick={() => props.onOpenDay(date())}
+                    >
+                      {props.nameOf(warning.member_id)} {formatWorkDate(date())}
+                    </button>
                   )}
                 </Show>
-                <span>{MESSAGE[warning.code]}</span>
               </li>
             )}
           </For>
         </ul>
+        <Show when={sorted().length > visible().length}>
+          <Button
+            variant="ghost"
+            size="sm"
+            fullWidth
+            class={styles.more}
+            onClick={() => setShowAll(true)}
+          >
+            残り{sorted().length - visible().length}件を表示
+          </Button>
+        </Show>
+        <p class={styles.none}>どれも公開は止めません。</p>
       </Show>
-    </Card>
+    </Panel>
   );
 }

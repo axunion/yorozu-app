@@ -72,8 +72,8 @@ product, which registration does not grant:
    invite one) and fill in the form at `/periods/:id/availability`. Save a
    draft, then submit. Check that reopening it shows what you saved.
 5. **Close submissions and build** — back as the owner, close submissions,
-   then assign shifts from the pattern buttons. Watch the coverage badges
-   move between 不足 / 過剰, and give somebody a 10-hour shift to see the
+   then pick a day in the date rail and assign shifts from the pattern
+   buttons. Watch its badge move between 不足 / 充足 / 過剰, and give somebody a 10-hour shift to see the
    labour warning appear without blocking anything.
 6. **Publish and read it back** — publish, then log in as the staff member
    again: their own shifts should be listed, and nobody else's.

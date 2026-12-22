@@ -17,19 +17,31 @@ import {
   workedMinutes,
 } from "@yorozu/core";
 import { apiFetch, jsonFetch } from "@yorozu/core/client";
-import { Button, Card, ErrorAlert } from "@yorozu/ui";
-import { createMemo, createSignal, For, onMount, Show } from "solid-js";
+import { Button, ErrorAlert } from "@yorozu/ui";
+import { createMemo, createSignal, onMount, Show } from "solid-js";
+import Badge from "../components/Badge";
 import CostSummary from "../components/CostSummary";
+import DateRail from "../components/DateRail";
+import NonSubmitters from "../components/NonSubmitters";
 import ScheduleDay, { type NewShift } from "../components/ScheduleDay";
+import WarningIcon from "../components/WarningIcon";
 import WarningsPanel from "../components/WarningsPanel";
 import ShiftLayout from "../layouts/ShiftLayout";
 import { downloadCsv } from "../lib/download";
 import {
+  formatDeadline,
   formatMinutes,
   formatWorkDate,
   PERIOD_STATUS_LABEL,
 } from "../lib/format";
+import { staffingOf } from "../lib/staffing";
 import styles from "./BuilderPage.module.css";
+
+const STATUS_BADGE = {
+  collecting: "accepting",
+  building: "building",
+  published: "published",
+} as const;
 
 export default function BuilderPage() {
   const params = useParams<{ periodId: string }>();
@@ -41,6 +53,8 @@ export default function BuilderPage() {
   const [notice, setNotice] = createSignal("");
   const [loading, setLoading] = createSignal(true);
   const [busy, setBusy] = createSignal(false);
+  const [selectedDate, setSelectedDate] = createSignal("");
+  let dayHeading: HTMLHeadingElement | undefined;
 
   const loadSchedule = async () => {
     const result = await apiFetch<ScheduleResponse>(
@@ -61,8 +75,16 @@ export default function BuilderPage() {
       loadSchedule(),
     ]);
     if (roster.ok && roster.data) setMembers(roster.data);
+    else setError(roster.message ?? "スタッフの取得に失敗しました。");
     if (positionList.ok && positionList.data) setPositions(positionList.data);
     if (patternList.ok && patternList.data) setPatterns(patternList.data);
+    // Once, on opening: a later reload must not move the manager off the day
+    // they are filling just because it is no longer the first short one.
+    setSelectedDate(
+      coverageRows().find((row) => row.assigned < row.required)?.work_date ??
+        dates()[0] ??
+        "",
+    );
     setLoading(false);
   });
 
@@ -156,6 +178,48 @@ export default function BuilderPage() {
     }
   };
 
+  const staffing = createMemo(() => staffingOf(coverageRows()));
+
+  const railDays = createMemo(() => {
+    const warningCounts = new Map<string, number>();
+    for (const { work_date } of warnings()) {
+      if (!work_date) continue;
+      warningCounts.set(work_date, (warningCounts.get(work_date) ?? 0) + 1);
+    }
+    return dates().map((workDate) => {
+      const rows = coverageByDate().get(workDate);
+      return {
+        workDate,
+        staffing: rows ? staffingOf(rows) : null,
+        warnings: warningCounts.get(workDate) ?? 0,
+      };
+    });
+  });
+
+  const neighbour = (offset: number) =>
+    dates()[dates().indexOf(selectedDate()) + offset];
+
+  /** From the side panel, which sits below the day on a narrow screen. */
+  const openDay = (workDate: string) => {
+    setSelectedDate(workDate);
+    dayHeading?.focus();
+  };
+
+  const stepTo = (workDate: string) => {
+    setSelectedDate(workDate);
+    // At either end the button just pressed is disabled, which drops focus.
+    if (workDate === dates()[0] || workDate === dates().at(-1)) {
+      dayHeading?.focus();
+    }
+  };
+
+  const title = () => {
+    const period = schedule()?.period;
+    return period
+      ? `${formatWorkDate(period.start_date)}〜${formatWorkDate(period.end_date)}`
+      : "シフト作成";
+  };
+
   const addShift = (workDate: string, shift: NewShift) =>
     write(() =>
       jsonFetch<ShiftResponse>("/api/shift/shifts", "POST", {
@@ -211,7 +275,64 @@ export default function BuilderPage() {
   };
 
   return (
-    <ShiftLayout title="シフト作成" backHref="/" backLabel="期間一覧">
+    <ShiftLayout
+      wide
+      title={title()}
+      titleAside={
+        <Show when={!loading() && schedule()}>
+          {(data) => (
+            <>
+              <Badge kind={STATUS_BADGE[data().period.status]}>
+                {PERIOD_STATUS_LABEL[data().period.status]}
+              </Badge>
+              <Show when={members().length > 0}>
+                <span class={styles.submissions}>
+                  提出 {members().length - nonSubmitters().length} /{" "}
+                  {members().length}名　締切{" "}
+                  {formatDeadline(data().period.submission_deadline)}
+                </span>
+              </Show>
+              <div class={styles.actions}>
+                <Show when={staffing().short > 0}>
+                  <Badge kind="shortage">{`不足 計 ${staffing().short}`}</Badge>
+                </Show>
+                <Show when={warnings().length > 0}>
+                  <Badge kind="warning">
+                    <WarningIcon />
+                    確認 {warnings().length}
+                  </Badge>
+                </Show>
+                <Button
+                  variant="ghost"
+                  disabled={shifts().length === 0}
+                  onClick={exportCsv}
+                >
+                  CSV出力
+                </Button>
+                <Show when={data().period.status === "collecting"}>
+                  <Button
+                    disabled={busy()}
+                    onClick={() => transition("close-submissions")}
+                  >
+                    希望を締め切る
+                  </Button>
+                </Show>
+                <Show when={data().period.status === "building"}>
+                  <Button
+                    disabled={busy()}
+                    onClick={() => transition("publish")}
+                  >
+                    公開する
+                  </Button>
+                </Show>
+              </div>
+            </>
+          )}
+        </Show>
+      }
+      backHref="/"
+      backLabel="期間一覧"
+    >
       <Show when={error()}>
         <ErrorAlert>{error()}</ErrorAlert>
       </Show>
@@ -225,78 +346,65 @@ export default function BuilderPage() {
       >
         <Show
           when={schedule()}
-          fallback={<p class={styles.empty}>期間が見つかりません。</p>}
+          fallback={
+            <Show when={!error()}>
+              <p class={styles.empty}>期間が見つかりません。</p>
+            </Show>
+          }
         >
           {(data) => (
-            <>
-              <Card class={styles.header}>
-                <div class={styles.headerRow}>
-                  <span class={styles.range}>
-                    {formatWorkDate(data().period.start_date)}〜
-                    {formatWorkDate(data().period.end_date)}
-                  </span>
-                  <span class={styles.status}>
-                    {PERIOD_STATUS_LABEL[data().period.status]}
-                  </span>
-                  <div class={styles.actions}>
-                    <Button
-                      variant="ghost"
-                      disabled={shifts().length === 0}
-                      onClick={exportCsv}
-                    >
-                      CSV出力
-                    </Button>
-                    <Show when={data().period.status === "collecting"}>
-                      <Button
-                        variant="secondary"
-                        disabled={busy()}
-                        onClick={() => transition("close-submissions")}
-                      >
-                        希望を締め切る
-                      </Button>
-                    </Show>
-                    <Show when={data().period.status === "building"}>
-                      <Button
-                        disabled={busy()}
-                        onClick={() => transition("publish")}
-                      >
-                        公開する
-                      </Button>
-                    </Show>
-                  </div>
+            <div class={styles.panes}>
+              <div class={styles.rail}>
+                <DateRail
+                  days={railDays()}
+                  selected={selectedDate()}
+                  onSelect={setSelectedDate}
+                />
+              </div>
+
+              <ScheduleDay
+                workDate={selectedDate()}
+                headingRef={(el) => {
+                  dayHeading = el;
+                }}
+                previous={neighbour(-1)}
+                next={neighbour(1)}
+                onSelectDay={stepTo}
+                shifts={shiftsByDate().get(selectedDate()) ?? []}
+                coverage={coverageByDate().get(selectedDate()) ?? []}
+                members={members()}
+                submissions={data().submissions ?? []}
+                positions={positions()}
+                patterns={patterns()}
+                nameOf={nameOf}
+                positionNameOf={positionNameOf}
+                onAdd={addShift}
+                onDelete={deleteShift}
+                busy={busy()}
+              />
+
+              {/* Every panel reads the roster: without it they would call
+                  everyone submitted and every shift unpriced. */}
+              <Show when={members().length > 0}>
+                <div class={styles.side}>
+                  <WarningsPanel
+                    warnings={warnings()}
+                    nameOf={nameOf}
+                    onOpenDay={openDay}
+                  />
+                  <NonSubmitters
+                    names={nonSubmitters().map(memberLabel)}
+                    collecting={data().period.status === "collecting"}
+                  />
+                  <CostSummary
+                    cost={cost()}
+                    shifts={shifts()}
+                    workDate={selectedDate()}
+                    nameOf={nameOf}
+                  />
                 </div>
-                <Show when={nonSubmitters().length > 0}>
-                  <p class={styles.nonSubmitters}>
-                    未提出：
-                    {nonSubmitters().map(memberLabel).join("、")}
-                  </p>
-                </Show>
-              </Card>
-
-              <WarningsPanel warnings={warnings()} nameOf={nameOf} />
-              <CostSummary cost={cost()} nameOf={nameOf} />
-
-              <Card title="日ごとの割り当て" class={styles.grid}>
-                <For each={dates()}>
-                  {(workDate) => (
-                    <ScheduleDay
-                      workDate={workDate}
-                      shifts={shiftsByDate().get(workDate) ?? []}
-                      coverage={coverageByDate().get(workDate) ?? []}
-                      members={members()}
-                      submissions={data().submissions ?? []}
-                      positions={positions()}
-                      patterns={patterns()}
-                      nameOf={nameOf}
-                      positionNameOf={positionNameOf}
-                      onAdd={addShift}
-                      onDelete={deleteShift}
-                      busy={busy()}
-                    />
-                  )}
-                </For>
-              </Card>
-            </>
+              </Show>
+            </div>
           )}
         </Show>
       </Show>

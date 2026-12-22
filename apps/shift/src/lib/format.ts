@@ -4,7 +4,7 @@
  * wrapping to 01:00 — that is what tells a reader the shift runs overnight.
  */
 
-import { jstDayRange, toJstWeekday } from "@yorozu/core";
+import { jstDayRange, toJstDateString, toJstWeekday } from "@yorozu/core";
 
 /** 540 -> "09:00", 1500 -> "25:00". */
 export function formatMinutes(minutes: number): string {
@@ -30,6 +30,24 @@ export function weekdayOf(workDate: string): number {
 export function formatWorkDate(workDate: string): string {
   const [, month = "", day = ""] = workDate.split("-");
   return `${Number(month)}/${Number(day)}(${WEEKDAYS[weekdayOf(workDate)] ?? ""})`;
+}
+
+/**
+ * A submission deadline as the last day staff may submit. It is stored as
+ * the exclusive end of that day, so formatting it directly would name the
+ * day after.
+ */
+export function formatDeadline(ms: number): string {
+  return formatWorkDate(toJstDateString(ms - 1));
+}
+
+/** 300 -> "5.0時間", 285 -> "4.75時間". */
+export function formatHours(minutes: number): string {
+  return `${(minutes / 60).toLocaleString("ja-JP", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 2,
+    useGrouping: false,
+  })}時間`;
 }
 
 /** Period statuses, as a manager reads them. */

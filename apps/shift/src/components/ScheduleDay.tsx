@@ -7,11 +7,22 @@ import {
   type ShiftMemberResponse,
   type ShiftPatternResponse,
   type ShiftResponse,
+  workedMinutes,
 } from "@yorozu/core";
 import { Button, ConfirmDialog } from "@yorozu/ui";
-import { createMemo, createSignal, For, Show } from "solid-js";
-import { formatMinutes, formatWorkDate } from "../lib/format";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  on,
+  Show,
+} from "solid-js";
+import { formatHours, formatMinutes, formatWorkDate } from "../lib/format";
+import { staffingOf } from "../lib/staffing";
+import Badge from "./Badge";
 import styles from "./ScheduleDay.module.css";
+import WorkDate from "./WorkDate";
 
 /** Who to offer first: people who can work, then the unknowns, then day-off requests. */
 const AVAILABILITY_ORDER: Record<DayAvailability["kind"], number> = {
@@ -61,6 +72,11 @@ export type NewShift = {
  */
 export default function ScheduleDay(props: {
   workDate: string;
+  headingRef: (el: HTMLHeadingElement) => void;
+  /** The neighbouring days, undefined at either end of the period. */
+  previous: string | undefined;
+  next: string | undefined;
+  onSelectDay: (workDate: string) => void;
   shifts: ShiftResponse[];
   coverage: CoverageRow[];
   members: ShiftMemberResponse[];
@@ -75,6 +91,22 @@ export default function ScheduleDay(props: {
 }) {
   const [memberId, setMemberId] = createSignal("");
   const [positionId, setPositionId] = createSignal("");
+
+  // A half-made choice does not follow the manager to the next day.
+  createEffect(
+    on(
+      () => props.workDate,
+      () => {
+        setMemberId("");
+        setPositionId("");
+      },
+      { defer: true },
+    ),
+  );
+
+  const staffing = () => staffingOf(props.coverage);
+  const minutes = () =>
+    props.shifts.reduce((sum, shift) => sum + workedMinutes(shift), 0);
 
   /** What each member asked for on this date. */
   const availability = createMemo(
@@ -115,7 +147,46 @@ export default function ScheduleDay(props: {
 
   return (
     <section class={styles.day}>
-      <h3 class={styles.date}>{formatWorkDate(props.workDate)}</h3>
+      <div class={styles.head}>
+        <Button
+          variant="ghost"
+          size="sm"
+          class={styles.step}
+          aria-label="前の日"
+          disabled={!props.previous}
+          onClick={() => props.previous && props.onSelectDay(props.previous)}
+        >
+          ‹
+        </Button>
+        <h2
+          class={styles.date}
+          tabindex="-1"
+          aria-live="polite"
+          ref={props.headingRef}
+        >
+          <WorkDate date={props.workDate} />
+          の割り当て
+        </h2>
+        <Button
+          variant="ghost"
+          size="sm"
+          class={styles.step}
+          aria-label="次の日"
+          disabled={!props.next}
+          onClick={() => props.next && props.onSelectDay(props.next)}
+        >
+          ›
+        </Button>
+        <span class={styles.totals}>
+          <Show when={staffing().short > 0}>
+            <Badge kind="shortage">不足 {staffing().short}</Badge>
+          </Show>
+          <Show when={staffing().surplus > 0}>
+            <Badge kind="surplus">過剰 {staffing().surplus}</Badge>
+          </Show>
+          実働 計 {formatHours(minutes())}
+        </span>
+      </div>
 
       <Show when={props.coverage.length > 0}>
         <ul class={styles.coverage}>

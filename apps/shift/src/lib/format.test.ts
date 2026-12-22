@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatMinutes, formatWorkDate, weekdayOf } from "./format";
+import {
+  formatDeadline,
+  formatHours,
+  formatMinutes,
+  formatWorkDate,
+  weekdayOf,
+} from "./format";
 
 describe("formatMinutes", () => {
   it("renders a time of day", () => {
@@ -26,6 +32,23 @@ describe("formatWorkDate", () => {
 
   it("drops the leading zeros a date string carries", () => {
     expect(formatWorkDate("2026-01-05")).toBe("1/5(月)");
+  });
+});
+
+describe("formatDeadline", () => {
+  it("names the last day staff may submit, not the exclusive bound after it", () => {
+    // Stored as the end of 12/24 JST, which is 12/25 00:00 JST.
+    expect(formatDeadline(Date.UTC(2026, 11, 24, 15))).toBe("12/24(木)");
+  });
+});
+
+describe("formatHours", () => {
+  it("shows at least one decimal, and two for a quarter hour", () => {
+    expect(formatHours(300)).toBe("5.0時間");
+    expect(formatHours(330)).toBe("5.5時間");
+    expect(formatHours(285)).toBe("4.75時間");
+    expect(formatHours(0)).toBe("0.0時間");
+    expect(formatHours(25080)).toBe("418.0時間");
   });
 });
 

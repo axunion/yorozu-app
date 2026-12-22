@@ -17,8 +17,8 @@ of information on screen.
 
 The register is therefore admin's — calm, dense, businesslike — rather than
 the order app's warm hospitality. What separates it from admin is hue: indigo
-instead of admin's blue, so a person with both open in tabs never mistakes one
-for the other.
+on a faintly warm grey ground instead of admin's blue on cool slate, so a person
+with both open in tabs never mistakes one for the other.
 
 Nothing here is decorative. A shift grid earns its screen by being scannable:
 the eye should land on what is *missing* (an unstaffed band, an unsubmitted
@@ -28,25 +28,30 @@ member) before it reads anything else.
 
 | Role | Token | Value | Use |
 |---|---|---|---|
-| Primary | `--color-primary` | `#4338ca` | Header bar, primary actions, selected choice |
-| Primary hover / active | `--color-primary-hover` / `-active` | `#3730a3` / `#312e81` | Interaction states |
-| Primary subtle | `--color-primary-subtle` | `#eef2ff` | Selected choice background |
-| Background | `--color-background` | `#f8fafc` | Page ground |
-| Surface | `--color-surface` | `#ffffff` | Cards, inputs |
-| Foreground | `--color-foreground` | `#0f172a` | Primary text |
-| Muted / subtle | `--color-muted-foreground` / `--color-subtle-foreground` | `#475569` / `#94a3b8` | Secondary text, placeholders |
-| Border / input | `--color-border` / `--color-input` | `#e2e8f0` / `#cbd5e1` | Dividers, field outlines |
+| Primary | `--color-primary` | `#3f37b8` | Primary action, links, selected choice, focus ring |
+| Primary hover / active | `--color-primary-hover` / `-active` | `#2f2894` / `#241e75` | Interaction states; hover is also the text on primary subtle |
+| Primary subtle | `--color-primary-subtle` | `#ecebfa` | Selected choice or day background |
+| Background | `--color-background` | `#f5f5f2` | Page ground |
+| Surface / sunken | `--color-surface` / `--color-surface-sunken` | `#ffffff` / `#ebebe6` | Panels, inputs / table headings, days off |
+| Foreground | `--color-foreground` | `#1c1c1a` | Primary text |
+| Muted / subtle | `--color-muted-foreground` / `--color-subtle-foreground` | `#595953` / `#85857d` | Secondary text / placeholders |
+| Border / input | `--color-border` / `--color-input` | `#e0e0da` / `#85857d` | Dividers and quiet buttons / field outlines (3:1 on every ground) |
 
-**Net-new roles** (not in the shared base), for the coverage grid:
+**Net-new roles** (not in the shared base). Each colour has one job:
 
 | Role | Tokens | Meaning |
 |---|---|---|
-| Shortage | `--color-shortage-bg` / `-fg` / `-border` | Fewer people scheduled than required |
+| Shortage | `--color-shortage-solid` / `-solid-foreground` / `-bg` / `-fg` / `-border` | Fewer people scheduled than required |
 | Surplus | `--color-surplus-bg` / `-fg` / `-border` | More people than required |
+| Warning triangle | `--color-warning-mark` | The `WarningIcon` fill, never text |
+| Weekend | `--color-saturday` / `--color-sunday` | The weekday initial of a date, nothing else |
 
-Shortage borrows the danger family's red and surplus a cool blue rather than
-green: a surplus is *information*, not success, and colouring it green would
-tell a manager they had done something right by overstaffing.
+A solid red fill means shortage and only shortage: it is the strongest mark on
+the builder, so nothing else may compete with it. Surplus is a blue-grey rather
+than green: a surplus is *information*, not success, and colouring it green
+would tell a manager they had done something right by overstaffing. Green
+(the shared success role) announces a finished action and nothing else. Every
+state is worded as well as coloured: 不足 2, 過剰 1, 充足, 未提出.
 
 Labour-law warnings use the shared warning role. They are advisory — never
 render them as errors, and never let one block a save.
@@ -83,27 +88,39 @@ Inherited from the base scale. Two rules specific to this app:
   with a one-line hint beside it. It prefills the form by weekday and saves
   nothing; the hint has to say so, because a button that silently wrote a
   fortnight of availability would be the worst button in the app.
-- **Cards** — `@yorozu/ui`'s `Card`, one per logical group.
+- **Panels** — the builder uses this app's `Panel`: a heading strip over dense
+  content, and a landmark named by its heading. Everywhere else,
+  `@yorozu/ui`'s `Card`, one per logical group.
+- **Badges** — `Badge`, one or two words per state. The day rail shows one
+  staffing badge per day, shortage first; a day with no staffing requirement
+  shows none, because nothing was measured.
+- **Dates in the builder's rail and day heading** — `WorkDate`, which colours
+  the weekday initial at the weekend.
 - **Buttons** — `@yorozu/ui`'s `Button`. Draft saves are `secondary`, the
   submit action is the default primary.
 - **Errors** — `@yorozu/ui`'s `ErrorAlert`, wrapped in `<Show>`.
 
 ## 5. Layout Principles
 
-- One column at phone width; the manager's grid is the only screen that goes
-  wide, and it scrolls horizontally inside its own container rather than making
-  the page scroll.
-- Content is capped at `--container-content` (60rem) and centred. A schedule read edge-to-edge on a
-  wide monitor is unreadable.
+- One column at phone width. The builder is the only screen that goes wide
+  (`--container-wide`, 90rem, through `ShiftLayout`'s `wide`): date rail,
+  selected day, and a side panel with warnings, non-submitters and cost.
+- Everything else is capped at `--container-content` (60rem) and centred. A
+  schedule read edge-to-edge on a wide monitor is unreadable.
+- The title row carries the page's state and its actions. A working screen has
+  one filled primary button: in the builder it is 希望を締め切る while collecting
+  and 公開する while building. (Settings is a stack of small forms, each with
+  its own.)
 - Rows are separated by a 1px border, not by cards: a fortnight of cards is
   visual noise.
-- Every interactive element clears `--touch-target-min` (44px).
+- Every interactive element is at least `--touch-target-min` high: 44px, lowered to 36px
+  only inside the builder's panes on a wide screen with a mouse
+  (`min-width: 1200px` and `pointer: fine`).
 
 ## 6. Depth & Elevation
 
-Flat. The sticky header sits on the primary colour and needs no shadow to read
-as a layer. The only shadow in the app is the one `@yorozu/ui`'s Card ships
-with; rows are separated by borders, not by more cards.
+Flat. The header is white over a 1px line, and `--shadow-md` is overridden to a
+1px outline, so `@yorozu/ui`'s Card reads as bordered rather than raised.
 
 ## 7. Do's and Don'ts
 
@@ -128,17 +145,16 @@ with; rows are separated by borders, not by more cards.
 
 ## 8. Responsive Behavior
 
-There are **no `@media` rules** in this app, and adding one should be a
-deliberate decision rather than a reflex. The staff screens adapt by flow
-instead: day and shift rows are `flex-wrap` containers, so as width shrinks the
-choice buttons and time inputs drop under the date on their own, and content is
-capped by `--container-content` (60rem) and centred so it never runs
-edge-to-edge on a wide monitor.
+One breakpoint, `1200px`, and only for the builder: three panes above it, and
+below it the date rail (a strip that scrolls sideways in its own container),
+then the day, then the side panel. Opening a day from the side panel moves
+focus to the day's heading, which also scrolls it into view when stacked. Adding
+another breakpoint should be a deliberate decision rather than a reflex.
 
-The staff screens are phone-first: that is where availability actually gets
-entered. The manager's grid is laptop-first, scrolls horizontally inside its own
-container, and is allowed to be cramped on a phone rather than compromising the
-wide layout.
+The staff screens adapt by flow instead: day and shift rows are `flex-wrap`
+containers, so as width shrinks the choice buttons and time inputs drop under
+the date on their own. They are phone-first: that is where availability
+actually gets entered. The builder is laptop-first but stays usable on a phone.
 
 ## 9. Agent Prompt Guide
 
@@ -160,7 +176,7 @@ Errors through ErrorAlert."
 when **three** apps need the identical thing — the same rule admin and order
 follow.
 
-Concretely: the choice-button group, the day row and the coverage grid are this
+Concretely: the choice-button group, the day row, the date rail and the coverage bands are this
 app's, even though admin has visually similar controls. They encode shift
 semantics, and merging them would make `@yorozu/ui` a component library, which
 it deliberately is not.
@@ -176,7 +192,7 @@ Token overrides belong in `src/styles/shift-tokens.css`, imported only from
 | `/login` | — | Passcode request and entry, posting `app: "shift"` |
 | `/` | owner | Period list and the create form |
 | `/` | staff | Own published shifts, plus a link to submit |
-| `/periods/:id` | owner | The builder: coverage, warnings, cost, CSV |
+| `/periods/:id` | owner | The builder: date rail, one day's assignments, warnings, non-submitters, cost, CSV |
 | `/periods/:id/availability` | staff | The submission form |
 | `/settings` | owner | Positions, patterns, requirements, staff |
 
