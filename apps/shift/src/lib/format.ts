@@ -32,6 +32,22 @@ export function formatWorkDate(workDate: string): string {
   return `${Number(month)}/${Number(day)}(${WEEKDAYS[weekdayOf(workDate)] ?? ""})`;
 }
 
+/** A band's hours: "09:00–17:00". */
+export function formatBand(band: {
+  start_minutes: number;
+  end_minutes: number;
+}): string {
+  return `${formatMinutes(band.start_minutes)}–${formatMinutes(band.end_minutes)}`;
+}
+
+/** A period by its days: "9/1(火)〜9/15(火)". */
+export function formatPeriod(period: {
+  start_date: string;
+  end_date: string;
+}): string {
+  return `${formatWorkDate(period.start_date)}〜${formatWorkDate(period.end_date)}`;
+}
+
 /**
  * A submission deadline as the last day staff may submit. It is stored as
  * the exclusive end of that day, so formatting it directly would name the

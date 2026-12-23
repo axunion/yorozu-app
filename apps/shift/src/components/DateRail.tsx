@@ -1,5 +1,6 @@
-import { createEffect, Index, on, Show } from "solid-js";
+import { createEffect, Index, Match, on, Show, Switch } from "solid-js";
 import type { Staffing } from "../lib/staffing";
+import a11y from "../styles/a11y.module.css";
 import Badge from "./Badge";
 import styles from "./DateRail.module.css";
 import WarningIcon from "./WarningIcon";
@@ -60,27 +61,22 @@ export default function DateRail(props: {
                   <Show when={day().warnings > 0}>
                     <span class={styles.warnings}>
                       <WarningIcon />
-                      <span class={styles.srOnly}>確認 </span>
+                      <span class={a11y.srOnly}>確認 </span>
                       {day().warnings}
                     </span>
                   </Show>
                   <Show when={day().staffing}>
                     {(staffing) => (
-                      <Show
-                        when={staffing().short > 0}
-                        fallback={
-                          <Show
-                            when={staffing().surplus > 0}
-                            fallback={<Badge kind="met">充足</Badge>}
-                          >
-                            <Badge kind="surplus">
-                              過剰 {staffing().surplus}
-                            </Badge>
-                          </Show>
-                        }
-                      >
-                        <Badge kind="shortage">不足 {staffing().short}</Badge>
-                      </Show>
+                      <Switch fallback={<Badge kind="met">充足</Badge>}>
+                        <Match when={staffing().short > 0}>
+                          <Badge kind="shortage">不足 {staffing().short}</Badge>
+                        </Match>
+                        <Match when={staffing().surplus > 0}>
+                          <Badge kind="surplus">
+                            過剰 {staffing().surplus}
+                          </Badge>
+                        </Match>
+                      </Switch>
                     )}
                   </Show>
                 </span>

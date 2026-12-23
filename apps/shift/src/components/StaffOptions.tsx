@@ -1,5 +1,5 @@
 import type { DayAvailability, ShiftMemberResponse } from "@yorozu/core";
-import { For, Show, untrack } from "solid-js";
+import { createMemo, For, Show, untrack } from "solid-js";
 import { AVAILABILITY_KINDS, bandsLabel } from "../lib/availability";
 
 /**
@@ -23,8 +23,9 @@ export default function StaffOptions(props: {
   return (
     <For each={AVAILABILITY_KINDS}>
       {([kind, title]) => {
-        const group = () =>
-          props.members.filter((m) => props.dayOf(m.id).kind === kind);
+        const group = createMemo(() =>
+          props.members.filter((m) => props.dayOf(m.id).kind === kind),
+        );
         return (
           <Show when={group().length > 0}>
             <optgroup label={`${title}（${group().length}名）`}>

@@ -98,7 +98,7 @@ export default function CommitSelect(props: {
  * Options for a value held in minutes. `selected` only seeds a new option:
  * CommitSelect owns the choice from then on.
  */
-export function MinuteOptions(props: {
+function MinuteOptions(props: {
   choices: number[];
   value: number;
   format: (minutes: number) => string;
@@ -114,5 +114,30 @@ export function MinuteOptions(props: {
         </option>
       )}
     </For>
+  );
+}
+
+/** A CommitSelect over times or lengths, held in minutes. */
+export function MinuteSelect(props: {
+  "aria-label": string;
+  value: number;
+  choices: number[];
+  format: (minutes: number) => string;
+  onCommit: (minutes: number) => unknown;
+  pauseKeys?: boolean;
+}) {
+  return (
+    <CommitSelect
+      aria-label={props["aria-label"]}
+      value={String(props.value)}
+      onCommit={(value) => props.onCommit(Number(value))}
+      pauseKeys={props.pauseKeys}
+    >
+      <MinuteOptions
+        choices={props.choices}
+        value={props.value}
+        format={props.format}
+      />
+    </CommitSelect>
   );
 }

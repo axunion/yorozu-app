@@ -9,14 +9,15 @@ import Panel from "../components/Panel";
 import WorkDate from "../components/WorkDate";
 import ShiftLayout from "../layouts/ShiftLayout";
 import {
+  formatBand,
   formatBreak,
   formatDeadline,
   formatDuration,
-  formatMinutes,
-  formatWorkDate,
+  formatPeriod,
   PERIOD_STATUS_BADGE,
   PERIOD_STATUS_LABEL,
 } from "../lib/format";
+import { totalMinutes } from "../lib/staffing";
 import styles from "./MySchedulePage.module.css";
 
 type Schedule = {
@@ -24,9 +25,6 @@ type Schedule = {
   published: boolean;
   shifts: ShiftResponse[];
 };
-
-const timeRange = (shift: ShiftResponse) =>
-  `${formatMinutes(shift.start_minutes)}–${formatMinutes(shift.end_minutes)}`;
 
 /** "翌1:00まで" for an end past midnight, which 25:00 may not say to everyone. */
 const nextMorning = (shift: ShiftResponse) => {
@@ -69,8 +67,6 @@ export default function MySchedulePage() {
     shift.work_date < today &&
     jstDayRange(shift.work_date).from + shift.end_minutes * 60_000 <=
       Date.now();
-  const totalMinutes = (shifts: ShiftResponse[]) =>
-    shifts.reduce((sum, shift) => sum + workedMinutes(shift), 0);
 
   const collecting = () => periods().filter((p) => p.status === "collecting");
 
@@ -91,8 +87,7 @@ export default function MySchedulePage() {
                       class={styles.requestPeriod}
                       id={`period-${period.id}`}
                     >
-                      {formatWorkDate(period.start_date)}〜
-                      {formatWorkDate(period.end_date)}
+                      {formatPeriod(period)}
                     </strong>
                     <span class={styles.deadline}>
                       締切 {formatDeadline(period.submission_deadline)}
@@ -126,9 +121,7 @@ export default function MySchedulePage() {
         >
           {(data) => (
             <Panel
-              title={`${formatWorkDate(data().period.start_date)}〜${formatWorkDate(
-                data().period.end_date,
-              )}`}
+              title={formatPeriod(data().period)}
               aside={
                 <Badge kind={PERIOD_STATUS_BADGE[data().period.status]}>
                   {PERIOD_STATUS_LABEL[data().period.status]}
@@ -183,7 +176,7 @@ export default function MySchedulePage() {
                               <span class={styles.pastMark}>終了</span>
                             </Show>
                           </span>
-                          <span class={styles.time}>{timeRange(shift)}</span>
+                          <span class={styles.time}>{formatBand(shift)}</span>
                           <span class={styles.meta}>
                             <Show when={nextMorning(shift)}>
                               {(text) => <span>{text()}</span>}

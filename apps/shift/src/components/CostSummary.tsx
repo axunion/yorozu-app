@@ -1,16 +1,10 @@
 import { A } from "@solidjs/router";
-import {
-  type LaborCost,
-  type ShiftResponse,
-  workedMinutes,
-} from "@yorozu/core";
-import { createMemo, For, Show } from "solid-js";
+import type { LaborCost, ShiftResponse } from "@yorozu/core";
+import { createMemo, Index, Show } from "solid-js";
 import { formatHours, formatWorkDate, formatYen } from "../lib/format";
+import { totalMinutes } from "../lib/staffing";
 import styles from "./CostSummary.module.css";
 import Panel from "./Panel";
-
-const totalMinutes = (shifts: ShiftResponse[]) =>
-  shifts.reduce((sum, shift) => sum + workedMinutes(shift), 0);
 
 /**
  * A rough total, not payroll. A member with no recorded wage is named rather
@@ -67,14 +61,14 @@ export default function CostSummary(props: {
         <details class={styles.details}>
           <summary class={styles.summary}>スタッフ別の内訳</summary>
           <ul class={styles.list}>
-            <For each={members()}>
-              {([memberId, amount]) => (
+            <Index each={members()}>
+              {(entry) => (
                 <li class={styles.item}>
-                  <span class={styles.name}>{props.nameOf(memberId)}</span>
-                  <span class={styles.amount}>{formatYen(amount)}</span>
+                  <span class={styles.name}>{props.nameOf(entry()[0])}</span>
+                  <span class={styles.amount}>{formatYen(entry()[1])}</span>
                 </li>
               )}
-            </For>
+            </Index>
           </ul>
         </details>
       </Show>

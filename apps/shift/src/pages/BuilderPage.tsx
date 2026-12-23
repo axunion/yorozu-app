@@ -28,12 +28,12 @@ import {
   Show,
 } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
+import type { NewShift } from "../components/AddShiftForm";
 import type { UpdateShift } from "../components/AssignmentRow";
 import Badge from "../components/Badge";
 import CostSummary from "../components/CostSummary";
 import DateRail from "../components/DateRail";
 import NonSubmitters from "../components/NonSubmitters";
-import type { NewShift } from "../components/PositionGroup";
 import ScheduleDay from "../components/ScheduleDay";
 import WarningIcon from "../components/WarningIcon";
 import WarningsPanel from "../components/WarningsPanel";
@@ -42,11 +42,12 @@ import { downloadCsv } from "../lib/download";
 import {
   formatDeadline,
   formatMinutes,
+  formatPeriod,
   formatWorkDate,
   PERIOD_STATUS_BADGE,
   PERIOD_STATUS_LABEL,
 } from "../lib/format";
-import { staffingOf } from "../lib/staffing";
+import { isShort, staffingOf } from "../lib/staffing";
 import styles from "./BuilderPage.module.css";
 
 export default function BuilderPage() {
@@ -102,9 +103,7 @@ export default function BuilderPage() {
     // Once, on opening: a later reload must not move the manager off the day
     // they are filling just because it is no longer the first short one.
     setSelectedDate(
-      coverageRows().find((row) => row.assigned < row.required)?.work_date ??
-        dates()[0] ??
-        "",
+      coverageRows().find(isShort)?.work_date ?? dates()[0] ?? "",
     );
     setLoading(false);
   });
@@ -261,9 +260,7 @@ export default function BuilderPage() {
 
   const title = () => {
     const period = schedule()?.period;
-    return period
-      ? `${formatWorkDate(period.start_date)}〜${formatWorkDate(period.end_date)}`
-      : "シフト作成";
+    return period ? formatPeriod(period) : "シフト作成";
   };
 
   /** Names the day when the manager has left it before the refusal came. */

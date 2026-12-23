@@ -13,6 +13,7 @@ import Badge from "../components/Badge";
 import WorkDate from "../components/WorkDate";
 import ShiftLayout from "../layouts/ShiftLayout";
 import {
+  formatBand,
   formatDateTime,
   formatDeadline,
   formatMinutes,
@@ -20,6 +21,7 @@ import {
   parseMinutes,
   weekdayOf,
 } from "../lib/format";
+import a11y from "../styles/a11y.module.css";
 import styles from "./AvailabilityPage.module.css";
 
 type Kind = "none" | "available" | "day_off";
@@ -64,26 +66,27 @@ export default function AvailabilityPage() {
   /** The submission just made, while its confirmation is on screen. */
   const [receipt, setReceipt] =
     createSignal<AvailabilitySubmissionResponse | null>(null);
-  const [closed, setClosed] = createSignal(false);
+  const closed = () => period()?.status !== "collecting";
   const [previousPeriodId, setPreviousPeriodId] = createSignal("");
   const [copying, setCopying] = createSignal(false);
 
   onMount(async () => {
-    const periodResult = await apiFetch<SchedulePeriodResponse>(
-      `/api/shift/periods/${params.periodId}`,
-    );
+    const [periodResult, periods, submission] = await Promise.all([
+      apiFetch<SchedulePeriodResponse>(`/api/shift/periods/${params.periodId}`),
+      apiFetch<SchedulePeriodResponse[]>("/api/shift/periods"),
+      apiFetch<AvailabilitySubmissionResponse>(
+        `/api/shift/availability/${params.periodId}/me`,
+      ),
+    ]);
     if (!periodResult.ok || !periodResult.data) {
       setError(periodResult.message ?? "期間の取得に失敗しました。");
       setLoading(false);
       return;
     }
     setPeriod(periodResult.data);
-    setClosed(periodResult.data.status !== "collecting");
 
     // The list is newest first, so the first period starting earlier than
     // this one is the one to copy from.
-    const periods =
-      await apiFetch<SchedulePeriodResponse[]>("/api/shift/periods");
     if (periods.ok && periods.data) {
       const start = periodResult.data.start_date;
       const previous = periods.data.find(
@@ -92,9 +95,6 @@ export default function AvailabilityPage() {
       setPreviousPeriodId(previous?.id ?? "");
     }
 
-    const submission = await apiFetch<AvailabilitySubmissionResponse>(
-      `/api/shift/availability/${params.periodId}/me`,
-    );
     if (!submission.ok || !submission.data) {
       // No form: saving replaces the whole submission, so an empty one here
       // would erase the answers that failed to load.
@@ -399,7 +399,7 @@ export default function AvailabilityPage() {
                     </div>
 
                     <fieldset class={styles.choices}>
-                      <legend class={styles.srOnly}>
+                      <legend class={a11y.srOnly}>
                         {formatWorkDate(day.work_date)}の希望
                       </legend>
                       <For each={CHOICES}>
@@ -426,8 +426,7 @@ export default function AvailabilityPage() {
                               <input type="time"> representation, so it is
                               shown as stored and re-entered deliberately. */}
                             <span class={styles.overnight}>
-                              {formatMinutes(day.start_minutes)}–
-                              {formatMinutes(day.end_minutes)}
+                              {formatBand(day)}
                             </span>
                             <Show when={!closed()}>
                               <button

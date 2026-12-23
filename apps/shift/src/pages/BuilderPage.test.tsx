@@ -283,6 +283,7 @@ describe("BuilderPage", () => {
     expect(short.textContent).toContain("不足 1");
     expect(met.textContent).toContain("必要1人・配置1人");
     expect(met.textContent).not.toMatch(/不足|過剰/);
+    const shortMarkup = short.innerHTML;
 
     // Wednesday: two assigned against one required.
     await user.click(await dayButton("9/2(水)"));
@@ -290,7 +291,7 @@ describe("BuilderPage", () => {
     expect(over.textContent).toContain("必要1人・配置2人");
     expect(over.textContent).toContain("過剰 1");
     // The two states must also be visually distinct, not only worded so.
-    expect(short.innerHTML).toMatch(/shortage/);
+    expect(shortMarkup).toMatch(/shortage/);
     expect(over.innerHTML).toMatch(/surplus/);
     expect(over.innerHTML).not.toMatch(/shortage/);
   });

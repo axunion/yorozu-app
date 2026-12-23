@@ -25,12 +25,8 @@
   /* ── States (one role each — see DESIGN.md § 2) ───────────────────── */
   --color-shortage-solid: #b3261e;
   --color-shortage-solid-foreground: #ffffff;
-  --color-shortage-bg: #fce9e7;
-  --color-shortage-fg: #b3261e;
-  --color-shortage-border: #b3261e;
   --color-surplus-bg: #e8edf2;
   --color-surplus-fg: #4a5a6e;
-  --color-surplus-border: #b9c4d0;
   --color-warning-bg: #fdf1dc;
   --color-warning-border: #c27a00;
   --color-warning-fg: #8a4b00;

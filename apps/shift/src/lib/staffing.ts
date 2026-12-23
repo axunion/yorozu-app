@@ -1,4 +1,8 @@
-import type { CoverageRow } from "@yorozu/core";
+import {
+  type CoverageRow,
+  type ShiftResponse,
+  workedMinutes,
+} from "@yorozu/core";
 
 export type Staffing = {
   /** People missing, summed over the bands that are short. */
@@ -6,6 +10,9 @@ export type Staffing = {
   /** People beyond the requirement, summed over the bands that are over. */
   surplus: number;
 };
+
+/** Fewer people in the band than it needs. */
+export const isShort = (row: CoverageRow) => row.assigned < row.required;
 
 /** Sums coverage rows without letting a surplus band hide a short one. */
 export function staffingOf(rows: CoverageRow[]): Staffing {
@@ -17,3 +24,7 @@ export function staffingOf(rows: CoverageRow[]): Staffing {
   }
   return { short, surplus };
 }
+
+/** Paid minutes of a set of shifts. */
+export const totalMinutes = (shifts: ShiftResponse[]) =>
+  shifts.reduce((sum, shift) => sum + workedMinutes(shift), 0);

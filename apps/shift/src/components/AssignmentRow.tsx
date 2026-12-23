@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@yorozu/ui";
 import { For, Show } from "solid-js";
 import { availabilityLabel } from "../lib/availability";
 import {
+  formatBand,
   formatBreak,
   formatHours,
   formatMinutes,
@@ -21,7 +22,7 @@ import {
 } from "../lib/timeChoices";
 import { type ShiftWarning, WARNING_LABEL } from "../lib/warnings";
 import styles from "./AssignmentRow.module.css";
-import CommitSelect, { MinuteOptions } from "./CommitSelect";
+import CommitSelect, { MinuteSelect } from "./CommitSelect";
 import StaffOptions from "./StaffOptions";
 import WarningIcon from "./WarningIcon";
 
@@ -59,12 +60,7 @@ export default function AssignmentRow(props: {
     props.onUpdate(props.shift.id, patch);
 
   return (
-    <li
-      class={styles.row}
-      aria-label={`${name()} ${formatMinutes(props.shift.start_minutes)}–${formatMinutes(
-        props.shift.end_minutes,
-      )}`}
-    >
+    <li class={styles.row} aria-label={`${name()} ${formatBand(props.shift)}`}>
       <span class={styles.staff}>
         <CommitSelect
           pauseKeys
@@ -86,53 +82,39 @@ export default function AssignmentRow(props: {
         </CommitSelect>
       </span>
       <span class={styles.time}>
-        <CommitSelect
+        <MinuteSelect
           pauseKeys
           aria-label={`${name()}の開始時刻`}
-          value={String(props.shift.start_minutes)}
-          onCommit={(value) =>
-            update((shift) => withStart(Number(value), shift))
-          }
-        >
-          <MinuteOptions
-            choices={startChoices(props.shift.start_minutes)}
-            value={props.shift.start_minutes}
-            format={formatMinutes}
-          />
-        </CommitSelect>
+          value={props.shift.start_minutes}
+          choices={startChoices(props.shift.start_minutes)}
+          format={formatMinutes}
+          onCommit={(minutes) => update((shift) => withStart(minutes, shift))}
+        />
         <span aria-hidden="true">〜</span>
-        <CommitSelect
+        <MinuteSelect
           pauseKeys
           aria-label={`${name()}の終了時刻`}
-          value={String(props.shift.end_minutes)}
-          onCommit={(value) => update(() => ({ end_minutes: Number(value) }))}
-        >
-          <MinuteOptions
-            choices={endChoices(
-              props.shift.start_minutes,
-              props.shift.end_minutes,
-            )}
-            value={props.shift.end_minutes}
-            format={formatMinutes}
-          />
-        </CommitSelect>
+          value={props.shift.end_minutes}
+          choices={endChoices(
+            props.shift.start_minutes,
+            props.shift.end_minutes,
+          )}
+          format={formatMinutes}
+          onCommit={(minutes) => update(() => ({ end_minutes: minutes }))}
+        />
       </span>
       <span class={styles.break}>
         <span class={styles.fieldName} aria-hidden="true">
           休憩
         </span>
-        <CommitSelect
+        <MinuteSelect
           pauseKeys
           aria-label={`${name()}の休憩`}
-          value={String(props.shift.break_minutes)}
-          onCommit={(value) => update(() => ({ break_minutes: Number(value) }))}
-        >
-          <MinuteOptions
-            choices={breakChoices(props.shift.break_minutes)}
-            value={props.shift.break_minutes}
-            format={formatBreak}
-          />
-        </CommitSelect>
+          value={props.shift.break_minutes}
+          choices={breakChoices(props.shift.break_minutes)}
+          format={formatBreak}
+          onCommit={(minutes) => update(() => ({ break_minutes: minutes }))}
+        />
       </span>
       <span class={styles.worked}>
         <span class={styles.fieldName}>実働</span>

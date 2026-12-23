@@ -1,5 +1,5 @@
 import { Button } from "@yorozu/ui";
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, Index, Show } from "solid-js";
 import { formatWorkDate } from "../lib/format";
 import { type ShiftWarning, WARNING_LABEL } from "../lib/warnings";
 import Panel from "./Panel";
@@ -43,16 +43,16 @@ export default function WarningsPanel(props: {
         fallback={<p class={styles.none}>確認することはありません。</p>}
       >
         <ul class={styles.list} ref={list}>
-          <For each={visible()}>
+          <Index each={visible()}>
             {(warning) => (
               <li class={styles.item} tabindex="-1">
                 <WarningIcon />
-                <span class={styles.what}>{WARNING_LABEL[warning.code]}</span>
+                <span class={styles.what}>{WARNING_LABEL[warning().code]}</span>
                 <Show
-                  when={warning.work_date}
+                  when={warning().work_date}
                   fallback={
                     <span class={styles.who}>
-                      {props.nameOf(warning.member_id)}
+                      {props.nameOf(warning().member_id)}
                     </span>
                   }
                 >
@@ -62,13 +62,14 @@ export default function WarningsPanel(props: {
                       class={styles.open}
                       onClick={() => props.onOpenDay(date())}
                     >
-                      {props.nameOf(warning.member_id)} {formatWorkDate(date())}
+                      {props.nameOf(warning().member_id)}{" "}
+                      {formatWorkDate(date())}
                     </button>
                   )}
                 </Show>
               </li>
             )}
-          </For>
+          </Index>
         </ul>
         <Show when={sorted().length > visible().length}>
           <Button

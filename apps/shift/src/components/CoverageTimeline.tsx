@@ -1,6 +1,8 @@
 import type { CoverageRow } from "@yorozu/core";
-import { createMemo, For, Show } from "solid-js";
-import { formatMinutes } from "../lib/format";
+import { createMemo, For, Index, Show } from "solid-js";
+import { formatBand } from "../lib/format";
+import { isShort } from "../lib/staffing";
+import a11y from "../styles/a11y.module.css";
 import styles from "./CoverageTimeline.module.css";
 
 const TICK = 120;
@@ -42,11 +44,7 @@ function stack(rows: CoverageRow[], axis: Axis): CoverageRow[][] {
 }
 
 const stateOf = (row: CoverageRow) =>
-  row.assigned < row.required
-    ? "shortage"
-    : row.assigned > row.required
-      ? "surplus"
-      : "met";
+  isShort(row) ? "shortage" : row.assigned > row.required ? "surplus" : "met";
 
 const difference = (row: CoverageRow) => {
   const count = row.assigned - row.required;
@@ -88,9 +86,7 @@ export default function CoverageTimeline(props: {
   );
 
   const label = (row: CoverageRow) =>
-    `${props.positionNameOf(row.position_id)} ${formatMinutes(row.start_minutes)}–${formatMinutes(
-      row.end_minutes,
-    )} 必要${row.required}人・配置${row.assigned}人`;
+    `${props.positionNameOf(row.position_id)} ${formatBand(row)} 必要${row.required}人・配置${row.assigned}人`;
 
   const extent = (row: CoverageRow) => ({
     // Kept inside the day even when its label is wider than its hours.
@@ -110,17 +106,18 @@ export default function CoverageTimeline(props: {
         </For>
       </div>
       <ul class={styles.lanes} aria-label="人員の過不足">
-        <For each={lines()}>
+        {/* Keyed by index: each save makes new rows, and the bars should stay. */}
+        <Index each={lines()}>
           {(line) => (
-            <For each={line.rows}>
+            <Index each={line().rows}>
               {(row, index) => (
                 <li
-                  class={index() === 0 ? styles.lane : styles.sameLane}
+                  class={index === 0 ? styles.lane : styles.sameLane}
                   classList={{
-                    [`${styles.firstLane}`]: index() === 0 && !!line.name,
+                    [`${styles.firstLane}`]: index === 0 && !!line().name,
                   }}
                 >
-                  <Show when={index() === 0 && line.name}>
+                  <Show when={index === 0 && line().name}>
                     {(id) => (
                       <span class={styles.name} aria-hidden="true">
                         <span>{props.positionNameOf(id())}</span>
@@ -129,33 +126,33 @@ export default function CoverageTimeline(props: {
                   </Show>
                   <span class={styles.track}>
                     <Show
-                      when={
-                        row.assigned < row.required &&
-                        props.canFill(row.position_id)
-                      }
+                      when={isShort(row()) && props.canFill(row().position_id)}
                       fallback={
-                        <span class={styles[stateOf(row)]} style={extent(row)}>
-                          <span class={styles.srOnly}>{label(row)} </span>
-                          {difference(row)}
+                        <span
+                          class={styles[stateOf(row())]}
+                          style={extent(row())}
+                        >
+                          <span class={a11y.srOnly}>{label(row())} </span>
+                          {difference(row())}
                         </span>
                       }
                     >
                       <button
                         type="button"
                         class={`${styles.shortage} ${styles.fill}`}
-                        style={extent(row)}
-                        onClick={() => props.onFill(row)}
+                        style={extent(row())}
+                        onClick={() => props.onFill(row())}
                       >
-                        <span class={styles.srOnly}>{label(row)} </span>
-                        {difference(row)}
+                        <span class={a11y.srOnly}>{label(row())} </span>
+                        {difference(row())}
                       </button>
                     </Show>
                   </span>
                 </li>
               )}
-            </For>
+            </Index>
           )}
-        </For>
+        </Index>
       </ul>
     </div>
   );

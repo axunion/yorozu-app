@@ -7,10 +7,10 @@ import {
   type ShiftMemberResponse,
   type ShiftPatternResponse,
   type ShiftResponse,
-  workedMinutes,
 } from "@yorozu/core";
 import { Button, ErrorAlert } from "@yorozu/ui";
 import {
+  type ComponentProps,
   createEffect,
   createMemo,
   createSignal,
@@ -19,12 +19,13 @@ import {
   Show,
 } from "solid-js";
 import { formatHours } from "../lib/format";
-import { staffingOf } from "../lib/staffing";
+import { staffingOf, totalMinutes } from "../lib/staffing";
 import type { ShiftWarning } from "../lib/warnings";
+import type { NewShift } from "./AddShiftForm";
 import type { UpdateShift } from "./AssignmentRow";
 import Badge from "./Badge";
 import CoverageTimeline from "./CoverageTimeline";
-import PositionGroup, { type NewShift } from "./PositionGroup";
+import PositionGroup from "./PositionGroup";
 import styles from "./ScheduleDay.module.css";
 import WorkDate from "./WorkDate";
 
@@ -67,8 +68,6 @@ export default function ScheduleDay(props: {
   const staffSelects = new Map<string, HTMLSelectElement>();
 
   const staffing = () => staffingOf(props.coverage);
-  const minutes = () =>
-    props.shifts.reduce((sum, shift) => sum + workedMinutes(shift), 0);
 
   /** What each member asked for on this date. */
   const availability = createMemo(
@@ -107,45 +106,42 @@ export default function ScheduleDay(props: {
     staffSelects.get(row.position_id)?.focus();
   };
 
-  /** What every group is given, read lazily so it stays reactive. */
-  const shared = (
-    positionId: string | null,
-    shifts: () => ShiftResponse[],
-  ) => ({
-    positionId,
-    get workDate() {
-      return props.workDate;
-    },
-    get coverage() {
-      return props.coverage.filter((row) => row.position_id === positionId);
-    },
-    get shifts() {
-      return shifts();
-    },
-    get members() {
-      return props.members;
-    },
-    get patterns() {
-      return props.patterns;
-    },
-    get requested() {
-      const row = requested();
-      return row?.position_id === positionId ? row : undefined;
-    },
-    get busy() {
-      return props.busy;
-    },
-    warningsOf,
-    dayOf,
-    nameOf: props.nameOf,
-    onRequestDone: () => setRequested(undefined),
-    staffRef: (el: HTMLSelectElement) => {
-      if (positionId) staffSelects.set(positionId, el);
-    },
-    onAdd: props.onAdd,
-    onUpdate: props.onUpdate,
-    onDelete: props.onDelete,
-  });
+  // A function: a conditional written in the prop itself would be compiled to
+  // a memo, created anew by every read from an event handler.
+  const requestedIn = (positionId: string | null) => {
+    const row = requested();
+    return row?.position_id === positionId ? row : undefined;
+  };
+
+  /** A position's group: its own props, and what every group is given. */
+  const Group = (
+    own: Pick<
+      ComponentProps<typeof PositionGroup>,
+      "title" | "addLabel" | "tone" | "canAdd" | "positionId" | "shifts"
+    >,
+  ) => (
+    <PositionGroup
+      {...own}
+      workDate={props.workDate}
+      coverage={props.coverage.filter(
+        (row) => row.position_id === own.positionId,
+      )}
+      members={props.members}
+      patterns={props.patterns}
+      warningsOf={warningsOf}
+      dayOf={dayOf}
+      nameOf={props.nameOf}
+      requested={requestedIn(own.positionId)}
+      onRequestDone={() => setRequested(undefined)}
+      staffRef={(el) => {
+        if (own.positionId) staffSelects.set(own.positionId, el);
+      }}
+      onAdd={props.onAdd}
+      onUpdate={props.onUpdate}
+      onDelete={props.onDelete}
+      busy={props.busy}
+    />
+  );
 
   return (
     <section class={styles.day} aria-label="割り当て">
@@ -187,7 +183,7 @@ export default function ScheduleDay(props: {
           <Show when={staffing().surplus > 0}>
             <Badge kind="surplus">過剰 {staffing().surplus}</Badge>
           </Show>
-          実働 計 {formatHours(minutes())}
+          実働 計 {formatHours(totalMinutes(props.shifts))}
         </span>
       </div>
 
@@ -218,23 +214,23 @@ export default function ScheduleDay(props: {
 
       <For each={props.positions}>
         {(position, index) => (
-          <PositionGroup
+          <Group
             title={position.name}
             addLabel={position.name}
             tone={index()}
             canAdd
-            {...shared(position.id, () =>
-              props.shifts.filter((s) => s.position_id === position.id),
-            )}
+            positionId={position.id}
+            shifts={props.shifts.filter((s) => s.position_id === position.id)}
           />
         )}
       </For>
       <Show when={props.positions.length === 0 || others().length > 0}>
-        <PositionGroup
+        <Group
           title={props.positions.length === 0 ? "シフト" : "その他のポジション"}
           addLabel="シフト"
           canAdd={props.positionsKnown && props.positions.length === 0}
-          {...shared(null, others)}
+          positionId={null}
+          shifts={others()}
         />
       </Show>
     </section>

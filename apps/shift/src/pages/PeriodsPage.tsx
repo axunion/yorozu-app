@@ -15,14 +15,12 @@ import WorkDate from "../components/WorkDate";
 import ShiftLayout from "../layouts/ShiftLayout";
 import {
   formatDeadline,
-  formatWorkDate,
+  formatPeriod,
   PERIOD_STATUS_BADGE,
   PERIOD_STATUS_LABEL,
 } from "../lib/format";
+import a11y from "../styles/a11y.module.css";
 import styles from "./PeriodsPage.module.css";
-
-const rangeLabel = (range: { start_date: string; end_date: string }) =>
-  `${formatWorkDate(range.start_date)}〜${formatWorkDate(range.end_date)}`;
 
 export default function PeriodsPage() {
   const [periods, setPeriods] = createSignal<SchedulePeriodResponse[] | null>(
@@ -108,7 +106,7 @@ export default function PeriodsPage() {
         return;
       }
       await load();
-      setCreated(`${rangeLabel(range)} を作成しました。`);
+      setCreated(`${formatPeriod(range)} を作成しました。`);
     } finally {
       setCreating(false);
     }
@@ -149,7 +147,7 @@ export default function PeriodsPage() {
                           <th scope="col">状態</th>
                           <th scope="col">希望の締切</th>
                           <th scope="col">
-                            <span class={styles.srOnly}>操作</span>
+                            <span class={a11y.srOnly}>操作</span>
                           </th>
                         </tr>
                       </thead>
@@ -176,7 +174,7 @@ export default function PeriodsPage() {
                                 <A
                                   href={`/periods/${period.id}`}
                                   class={styles.open}
-                                  aria-label={`${rangeLabel(period)}を開く`}
+                                  aria-label={`${formatPeriod(period)}を開く`}
                                 >
                                   開く
                                 </A>
@@ -217,7 +215,7 @@ export default function PeriodsPage() {
             >
               {(range) => (
                 <p class={styles.hint}>
-                  {rangeLabel(range())} の半月分を作成します。
+                  {formatPeriod(range())} の半月分を作成します。
                 </p>
               )}
             </Show>

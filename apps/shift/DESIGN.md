@@ -41,8 +41,8 @@ member) before it reads anything else.
 
 | Role | Tokens | Meaning |
 |---|---|---|
-| Shortage | `--color-shortage-solid` / `-solid-foreground` / `-bg` / `-fg` / `-border` | Fewer people scheduled than required |
-| Surplus | `--color-surplus-bg` / `-fg` / `-border` | More people than required |
+| Shortage | `--color-shortage-solid` / `-solid-foreground` | Fewer people scheduled than required |
+| Surplus | `--color-surplus-bg` / `-fg` | More people than required |
 | Warning triangle | `--color-warning-mark` | The `WarningIcon` fill, never text |
 | Position dot | `--color-position-first` / `-second` / `-other` | Marks the builder's first and second position; the rest share the third. Always beside the name |
 | Weekend | `--color-saturday` / `--color-sunday` | The weekday initial of a date, nothing else |

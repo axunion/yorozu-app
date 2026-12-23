@@ -1,5 +1,5 @@
 import type { DayAvailability } from "@yorozu/core";
-import { formatMinutes } from "./format";
+import { formatBand } from "./format";
 
 /** Who to offer first: people who can work, then the unknowns, then day-off requests. */
 export const AVAILABILITY_KINDS = [
@@ -17,12 +17,7 @@ const LABEL = Object.fromEntries(AVAILABILITY_KINDS) as Record<
 /** The hours a member offered, or "" when they offered none. */
 export function bandsLabel(day: DayAvailability): string {
   if (day.kind !== "available") return "";
-  return day.bands
-    .map(
-      (b) =>
-        `${formatMinutes(b.start_minutes)}–${formatMinutes(b.end_minutes)}`,
-    )
-    .join("、");
+  return day.bands.map(formatBand).join("、");
 }
 
 /** "勤務可 10:00–15:00", "休み希望", … */
