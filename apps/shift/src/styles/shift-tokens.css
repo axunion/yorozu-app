@@ -2,41 +2,59 @@
    Import ONLY from apps/shift/src/main.tsx — never from shared packages.
 
    Shift management is a back-of-house tool used on a phone by staff and on a
-   laptop by the manager, so it keeps admin's cool, businesslike register but
-   leans indigo to stay visibly distinct from the order product. */
+   laptop by the manager. White surfaces on a faintly warm grey ground, with
+   indigo to stay visibly distinct from the blue of the order product. */
 :root {
   /* ── Primary — Indigo ─────────────────────────────────────────────── */
-  --color-primary: #4338ca;
-  --color-primary-hover: #3730a3;
-  --color-primary-active: #312e81;
+  --color-primary: #3f37b8;
+  --color-primary-hover: #2f2894;
+  --color-primary-active: #241e75;
   --color-primary-foreground: #ffffff;
-  --color-primary-subtle: #eef2ff;
+  --color-primary-subtle: #ecebfa;
 
-  /* ── Neutrals — cool slate, as in admin ──────────────────────────── */
-  --color-background: #f8fafc;
-  --color-foreground: #0f172a;
-  --color-muted-foreground: #475569;
-  --color-subtle-foreground: #94a3b8;
-  --color-border: #e2e8f0;
-  --color-input: #cbd5e1;
+  /* ── Neutrals — faintly warm grey ─────────────────────────────────── */
+  --color-background: #f5f5f2;
   --color-surface: #ffffff;
+  --color-surface-sunken: #ebebe6; /* table headings, days off */
+  --color-foreground: #1c1c1a;
+  --color-muted-foreground: #595953;
+  --color-subtle-foreground: #85857d; /* placeholders, retired entries */
+  --color-border: #e0e0da; /* dividers, and quiet buttons whose label carries them */
+  --color-input: #85857d; /* field outlines, 3:1 on every ground */
 
-  /* ── Shortage / surplus (net-new roles for the coverage grid) ─────── */
-  --color-shortage-bg: #fef2f2;
-  --color-shortage-fg: #b91c1c;
-  --color-shortage-border: #fecaca;
-  --color-surplus-bg: #f0f9ff;
-  --color-surplus-fg: #0369a1;
-  --color-surplus-border: #bae6fd;
+  /* ── States (one role each — see DESIGN.md § 2) ───────────────────── */
+  --color-shortage-solid: #b3261e;
+  --color-shortage-solid-foreground: #ffffff;
+  --color-surplus-bg: #e8edf2;
+  --color-surplus-fg: #4a5a6e;
+  --color-warning-bg: #fdf1dc;
+  --color-warning-border: #c27a00;
+  --color-warning-fg: #8a4b00;
+  --color-warning-mark: #c27a00; /* the warning triangle, never text */
+  --color-success-bg: #e4f2ea;
+  --color-success-fg: #1e6b45;
+
+  /* ── Weekday initial on a date, and nothing else ──────────────────── */
+  --color-saturday: #2556a8;
+  --color-sunday: #b3261e;
+
+  /* ── Position dots, always beside the position's name ──────────────── */
+  --color-position-first: #3f37b8;
+  --color-position-second: #0b6e80;
+  --color-position-other: #7a4e1e;
+
+  /* ── Shadows ─────────────────────────────────────────────────────── */
+  --shadow-md: 0 0 0 1px var(--color-border); /* cards are outlined, flat */
 
   /* ── Layout ──────────────────────────────────────────────────────── */
   --container-content: 60rem; /* a schedule read edge-to-edge is unreadable */
+  --container-wide: 90rem; /* the builder and the period list */
   --container-login-card: 26rem;
   --input-number-width: 6rem;
   --shift-header-height: 3.5rem;
   --touch-target-min: 44px;
 
   --font-sans:
-    -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP",
-    "Yu Gothic", sans-serif;
+    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP",
+    "Yu Gothic UI", Meiryo, system-ui, sans-serif;
 }

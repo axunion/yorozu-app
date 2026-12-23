@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StoreContext } from "../layouts/ShiftGuard";
@@ -26,11 +26,14 @@ const period = {
   start_date: "2026-09-01",
   end_date: "2026-09-02",
   status: "collecting" as const,
-  submission_deadline: 1,
+  submission_deadline: Date.UTC(2026, 7, 25, 15), // the end of 8/25 JST
   published_at: null,
 };
 
-const submission = (entries: unknown[]) =>
+const submission = (
+  entries: unknown[],
+  overrides: Record<string, unknown> = {},
+) =>
   data({
     id: "submission-1",
     member_id: "member-1",
@@ -38,7 +41,28 @@ const submission = (entries: unknown[]) =>
     submitted_at: null,
     note: null,
     entries,
+    ...overrides,
   });
+
+const submitted = {
+  status: "submitted",
+  submitted_at: Date.UTC(2026, 7, 20, 9, 5), // 8/20 18:05 JST
+};
+
+/** Routes for the two-day period, with what is stored and what a PUT returns. */
+const routes = (stored = submission([]), saved = submission([])) => [
+  { url: "/api/shift/periods/period-1", json: data(period) },
+  { url: "/api/shift/availability/period-1/me", json: stored },
+  {
+    url: "/api/shift/availability/period-1/me",
+    method: "PUT",
+    json: saved,
+  },
+];
+
+/** One day's choice button, by the order of the days. */
+const choose = (name: string, day: number) =>
+  screen.getAllByRole("button", { name })[day] as HTMLButtonElement;
 
 const renderPage = () =>
   render(() => (
@@ -61,8 +85,10 @@ describe("AvailabilityPage", () => {
 
     renderPage();
 
-    expect(await screen.findByText("9/1(火)")).toBeTruthy();
-    expect(screen.getByText("9/2(水)")).toBeTruthy();
+    expect(
+      await screen.findByRole("group", { name: "9/1(火)の希望" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("group", { name: "9/2(水)の希望" })).toBeTruthy();
     // Exactly two rows: one choice group per day, no duplicates.
     expect(screen.getAllByRole("button", { name: "休み" })).toHaveLength(2);
   });
@@ -122,7 +148,7 @@ describe("AvailabilityPage", () => {
     const user = userEvent.setup();
 
     renderPage();
-    await screen.findByText("9/1(火)");
+    await screen.findByRole("group", { name: "9/1(火)の希望" });
 
     // Mark the first day as a day off so the request carries an entry.
     await user.click(
@@ -141,6 +167,9 @@ describe("AvailabilityPage", () => {
       { work_date: "2026-09-01", kind: "day_off" },
     ]);
     expect(await screen.findByText("下書きを保存しました。")).toBeTruthy();
+    // It speaks of what was saved, so the next change takes it away.
+    await user.click(choose("勤務可", 1));
+    expect(screen.queryByText("下書きを保存しました。")).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "提出する" }));
     const submitCall = fetchStub.mock.calls.at(-1) as [string, RequestInit];
@@ -158,7 +187,7 @@ describe("AvailabilityPage", () => {
     const user = userEvent.setup();
 
     renderPage();
-    await screen.findByText("9/1(火)");
+    await screen.findByRole("group", { name: "9/1(火)の希望" });
 
     const submit = () =>
       screen.getByRole("button", { name: "提出する" }) as HTMLButtonElement;
@@ -188,7 +217,7 @@ describe("AvailabilityPage", () => {
     const user = userEvent.setup();
 
     renderPage();
-    await screen.findByText("9/1(火)");
+    await screen.findByRole("group", { name: "9/1(火)の希望" });
 
     await user.click(
       screen.getAllByRole("button", { name: "勤務可" })[0] as Element,
@@ -222,7 +251,7 @@ describe("AvailabilityPage", () => {
     const user = userEvent.setup();
 
     renderPage();
-    await screen.findByText("9/1(火)");
+    await screen.findByRole("group", { name: "9/1(火)の希望" });
     await user.click(
       screen.getAllByRole("button", { name: "勤務可" })[0] as Element,
     );
@@ -259,7 +288,7 @@ describe("AvailabilityPage", () => {
     const user = userEvent.setup();
 
     renderPage();
-    await screen.findByText("9/1(火)");
+    await screen.findByRole("group", { name: "9/1(火)の希望" });
     await user.click(
       screen.getAllByRole("button", { name: "勤務可" })[0] as Element,
     );
@@ -330,7 +359,7 @@ describe("AvailabilityPage", () => {
     const user = userEvent.setup();
 
     renderPage();
-    await screen.findByText("9/1(火)");
+    await screen.findByRole("group", { name: "9/1(火)の希望" });
     await user.click(
       screen.getAllByRole("button", { name: "勤務可" })[0] as Element,
     );
@@ -481,7 +510,7 @@ describe("AvailabilityPage", () => {
     const user = userEvent.setup();
 
     renderPage();
-    await screen.findByText("9/1(火)");
+    await screen.findByRole("group", { name: "9/1(火)の希望" });
     await user.click(
       screen.getByRole("button", { name: "前の期間からコピー" }),
     );
@@ -495,6 +524,8 @@ describe("AvailabilityPage", () => {
         .getAllByRole("button", { name: "休み" })[1]
         ?.getAttribute("aria-pressed"),
     ).toBe("true");
+
+    expect(screen.getAllByText("コピー（未保存）")).toHaveLength(2);
 
     // Copying prefills the form only — the member still has to save.
     expect(
@@ -516,6 +547,299 @@ describe("AvailabilityPage", () => {
     ]);
   });
 
+  it("clears the copied marks once the copy is saved", async () => {
+    vi.stubGlobal(
+      "fetch",
+      mockFetch([
+        {
+          url: "/api/shift/periods",
+          json: data([
+            period,
+            { ...period, id: "period-0", start_date: "2026-08-16" },
+          ]),
+        },
+        {
+          url: "/api/shift/availability/period-0/me",
+          // Tuesday only: Wednesday is not the copy's doing.
+          json: submission([
+            {
+              id: "old-1",
+              work_date: "2026-08-25",
+              kind: "day_off",
+              start_minutes: null,
+              end_minutes: null,
+            },
+          ]),
+        },
+        ...routes(),
+      ]),
+    );
+    const user = userEvent.setup();
+
+    renderPage();
+    await user.click(
+      await screen.findByRole("button", { name: "前の期間からコピー" }),
+    );
+    expect(await screen.findAllByText("コピー（未保存）")).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "下書き保存" }));
+    await screen.findByText("下書きを保存しました。");
+    expect(screen.queryByText("コピー（未保存）")).toBeNull();
+  });
+
+  it("drops a copied mark once the member changes that day", async () => {
+    vi.stubGlobal(
+      "fetch",
+      mockFetch([
+        {
+          url: "/api/shift/periods",
+          json: data([
+            period,
+            { ...period, id: "period-0", start_date: "2026-08-16" },
+          ]),
+        },
+        {
+          url: "/api/shift/availability/period-0/me",
+          json: submission([
+            {
+              id: "old-1",
+              work_date: "2026-08-25",
+              kind: "day_off",
+              start_minutes: null,
+              end_minutes: null,
+            },
+          ]),
+        },
+        ...routes(),
+      ]),
+    );
+    const user = userEvent.setup();
+
+    renderPage();
+    await user.click(
+      await screen.findByRole("button", { name: "前の期間からコピー" }),
+    );
+    await screen.findByText("コピー（未保存）");
+
+    await user.click(choose("勤務可", 0));
+    expect(screen.queryByText("コピー（未保存）")).toBeNull();
+  });
+
+  it("takes no changes while a save is on its way", async () => {
+    // What comes back is described from the form: a day changed in between
+    // would be reported as submitted without ever having been sent.
+    let respond: () => void = () => {};
+    const base = mockFetch(
+      routes(
+        submission([
+          {
+            id: "entry-1",
+            work_date: "2026-09-01",
+            kind: "available",
+            start_minutes: 1260,
+            end_minutes: 1500,
+          },
+        ]),
+        submission([], submitted),
+      ),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "PUT") {
+          await new Promise<void>((resolve) => {
+            respond = resolve;
+          });
+        }
+        return base(url, init);
+      }),
+    );
+    const user = userEvent.setup();
+
+    renderPage();
+    await screen.findByRole("group", { name: "9/1(火)の希望" });
+    await user.click(screen.getByRole("button", { name: "提出する" }));
+    await user.click(choose("休み", 1));
+    await user.click(screen.getByRole("button", { name: "入力し直す" }));
+    respond();
+
+    await screen.findByRole("heading", { name: "希望を提出しました" });
+    expect(screen.getByRole("list", { name: "提出した内容" }).textContent).toBe(
+      "勤務可1日休み0日未定1日",
+    );
+    await user.click(screen.getByRole("button", { name: "内容を修正する" }));
+    expect(screen.getByText("21:00–25:00")).toBeTruthy();
+  });
+
+  it("waits for a copy to land before it can be saved", async () => {
+    let respond: () => void = () => {};
+    const base = mockFetch([
+      {
+        url: "/api/shift/periods",
+        json: data([
+          period,
+          { ...period, id: "period-0", start_date: "2026-08-16" },
+        ]),
+      },
+      { url: "/api/shift/availability/period-0/me", json: submission([]) },
+      ...routes(),
+    ]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith("/period-0/me")) {
+          await new Promise<void>((resolve) => {
+            respond = resolve;
+          });
+        }
+        return base(url, init);
+      }),
+    );
+    const user = userEvent.setup();
+
+    renderPage();
+    await user.click(
+      await screen.findByRole("button", { name: "前の期間からコピー" }),
+    );
+    const draft = screen.getByRole("button", {
+      name: "下書き保存",
+    }) as HTMLButtonElement;
+    expect(draft.disabled).toBe(true);
+
+    respond();
+    await waitFor(() => expect(draft.disabled).toBe(false));
+  });
+
+  it("counts the days filled in as they are chosen", async () => {
+    vi.stubGlobal("fetch", mockFetch(routes()));
+    const user = userEvent.setup();
+
+    renderPage();
+    expect((await screen.findByText(/^入力済み/)).textContent).toBe(
+      "入力済み 0 / 2日",
+    );
+    expect(screen.getByText("未定 2日")).toBeTruthy();
+
+    await user.click(choose("勤務可", 0));
+    expect(screen.getByText(/^入力済み/).textContent).toBe("入力済み 1 / 2日");
+    expect(screen.getByText("未定 1日")).toBeTruthy();
+
+    await user.click(choose("休み", 1));
+    expect(screen.getByText(/^入力済み/).textContent).toBe("入力済み 2 / 2日");
+  });
+
+  it("says why it cannot be submitted while every day is 未定", async () => {
+    vi.stubGlobal("fetch", mockFetch(routes()));
+    const user = userEvent.setup();
+
+    renderPage();
+    await screen.findByRole("group", { name: "9/1(火)の希望" });
+
+    const submit = screen.getByRole("button", { name: "提出する" });
+    const reason = document.getElementById(
+      submit.getAttribute("aria-describedby") ?? "",
+    );
+    expect(reason?.textContent).toContain("すべての日が未定");
+
+    await user.click(choose("休み", 0));
+    expect(screen.queryByText(/すべての日が未定/)).toBeNull();
+  });
+
+  it("confirms a submission with its time and counts, and leads back to editing", async () => {
+    const fetchStub = mockFetch(
+      routes(submission([]), submission([], submitted)),
+    );
+    vi.stubGlobal("fetch", fetchStub);
+    const user = userEvent.setup();
+
+    renderPage();
+    await screen.findByRole("group", { name: "9/1(火)の希望" });
+    await user.click(choose("勤務可", 0));
+    await user.click(screen.getByRole("button", { name: "提出する" }));
+
+    const heading = await screen.findByRole("heading", {
+      name: "希望を提出しました",
+    });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(screen.getByText("8/20(木) 18:05")).toBeTruthy();
+    expect(screen.getByRole("list", { name: "提出した内容" }).textContent).toBe(
+      "勤務可1日休み0日未定1日",
+    );
+    // The response already says it all.
+    expect(
+      (fetchStub.mock.calls.at(-1)?.[1] as RequestInit | undefined)?.method,
+    ).toBe("PUT");
+
+    await user.click(screen.getByRole("button", { name: "内容を修正する" }));
+    expect(choose("勤務可", 0).getAttribute("aria-pressed")).toBe("true");
+    expect(
+      screen.queryByRole("heading", { name: "希望を提出しました" }),
+    ).toBeNull();
+    expect(screen.getByText("提出済み")).toBeTruthy();
+    expect(screen.getByText(/下書き保存すると.*取り消され/)).toBeTruthy();
+  });
+
+  it("warns that a draft save withdraws an earlier submission", async () => {
+    vi.stubGlobal(
+      "fetch",
+      mockFetch(
+        routes(
+          submission(
+            [
+              {
+                id: "entry-1",
+                work_date: "2026-09-01",
+                kind: "day_off",
+                start_minutes: null,
+                end_minutes: null,
+              },
+            ],
+            submitted,
+          ),
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+
+    renderPage();
+    expect(await screen.findByText("提出済み")).toBeTruthy();
+    expect(screen.getByText(/下書き保存すると.*取り消され/)).toBeTruthy();
+
+    // Withdrawn by the save, so there is nothing left to warn about.
+    await user.click(screen.getByRole("button", { name: "下書き保存" }));
+    expect(await screen.findByText("下書き")).toBeTruthy();
+    expect(screen.queryByText("提出済み")).toBeNull();
+    expect(screen.queryByText(/下書き保存すると/)).toBeNull();
+    // Said where the button was pressed, too.
+    expect(screen.getByRole("status").textContent).toBe(
+      "下書きを保存しました。提出は取り消されました。",
+    );
+  });
+
+  it("does not offer an empty form over answers that failed to load", async () => {
+    // Saving replaces the whole submission, so that form would erase it.
+    vi.stubGlobal(
+      "fetch",
+      mockFetch([{ url: "/api/shift/periods/period-1", json: data(period) }]),
+    );
+
+    renderPage();
+
+    expect((await screen.findByRole("alert")).textContent).toBe("no route");
+    expect(screen.queryByRole("button", { name: "下書き保存" })).toBeNull();
+  });
+
+  it("shows the last day the member can submit", async () => {
+    vi.stubGlobal("fetch", mockFetch(routes()));
+
+    renderPage();
+
+    expect(await screen.findByText(/^締切/)).toHaveProperty(
+      "textContent",
+      "締切 8/25(火)",
+    );
+  });
+
   it("offers no copy button when there is no earlier period", async () => {
     vi.stubGlobal(
       "fetch",
@@ -528,7 +852,7 @@ describe("AvailabilityPage", () => {
 
     renderPage();
 
-    await screen.findByText("9/1(火)");
+    await screen.findByRole("group", { name: "9/1(火)の希望" });
     expect(
       screen.queryByRole("button", { name: "前の期間からコピー" }),
     ).toBeNull();
@@ -542,7 +866,25 @@ describe("AvailabilityPage", () => {
           url: "/api/shift/periods/period-1",
           json: data({ ...period, status: "building" }),
         },
-        { url: "/api/shift/availability/period-1/me", json: submission([]) },
+        {
+          url: "/api/shift/periods",
+          json: data([
+            period,
+            { ...period, id: "period-0", start_date: "2026-08-16" },
+          ]),
+        },
+        {
+          url: "/api/shift/availability/period-1/me",
+          json: submission([
+            {
+              id: "entry-1",
+              work_date: "2026-09-01",
+              kind: "available",
+              start_minutes: 600,
+              end_minutes: 1140,
+            },
+          ]),
+        },
       ]),
     );
 
@@ -551,12 +893,20 @@ describe("AvailabilityPage", () => {
     expect(await screen.findByText(/締め切られています/)).toBeTruthy();
     // Wait for the day rows themselves: the closed notice renders before the
     // list is loaded, so asserting on the buttons any earlier proves nothing.
-    await screen.findByText("9/1(火)");
+    await screen.findByRole("group", { name: "9/1(火)の希望" });
     expect(screen.queryByRole("button", { name: "提出する" })).toBeNull();
     expect(screen.queryByRole("button", { name: "下書き保存" })).toBeNull();
     expect(
       (screen.getAllByRole("button", { name: "休み" })[0] as HTMLButtonElement)
         .disabled,
     ).toBe(true);
+    expect(
+      (screen.getByLabelText("9/1(火)の開始時刻") as HTMLInputElement).disabled,
+    ).toBe(true);
+    expect(
+      screen.queryByRole("button", { name: "前の期間からコピー" }),
+    ).toBeNull();
+    // A draft that was never handed in did not reach the manager.
+    expect(screen.getByText("未提出")).toBeTruthy();
   });
 });

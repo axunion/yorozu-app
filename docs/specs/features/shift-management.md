@@ -64,7 +64,9 @@ A period covers a **whole half-month** — the 1st–15th or the 16th–end of
 month. `POST /api/shift/periods` rejects any other range, so the owner form
 asks for one date the period should contain and derives the bounds. The
 form starts on the first day of the *next* half-month, since schedules are
-built ahead of the period they cover.
+built ahead of the period they cover. The deadline is asked for as a date and
+stored as the end of that day in JST, exclusive; every screen shows it as the
+chosen date.
 
 ```
 collecting ──close-submissions──▶ building ──publish──▶ published
@@ -107,6 +109,14 @@ what stands in for the standing weekday availability rules v1 deliberately
 does not store. The first entry for a weekday wins, and the copy only
 prefills the form — nothing is written until the member saves.
 
+A successful submission replaces the form with a confirmation built from
+the PUT's own response and the form: when it was submitted, how many days
+are 勤務可 / 休み / 未定, and a way back to editing. Because a later draft save
+puts the submission back to `draft`, the form says so whenever what is
+stored is submitted, and the save reports the withdrawal. If the stored
+answers fail to load, no form is offered: saving would replace them with an
+empty one.
+
 **Known limitation:** `availability_entries` allows several bands per
 `(submission, work_date)`, but the staff form offers one per day. It renders
 the first and a re-save drops the rest. Nothing in v1 writes a second band,
@@ -130,6 +140,25 @@ Shifts are written through `POST`/`PATCH`/`DELETE /api/shift/shifts`:
 - **409** when the member already has an overlapping shift, overnight bands
   included.
 
+The screen shows **one day at a time**. A rail lists every day of the period
+with its staffing (不足 N, else 過剰 N, else 充足; nothing when the day has no
+requirement) and its number of dated warnings. It opens on the first short
+day, or the first day when none is short, and a write never moves the
+selection. The title row totals the period's shortages and warnings, and
+counts who has submitted against the deadline.
+
+Assignments are grouped by position, with a last group, その他のポジション, for
+shifts whose position is unset or retired. A new shift is added inside a
+position's group, by pattern or at a custom time that starts out as the
+position's first short band; only a store with no positions adds without one.
+Staff, start, end and break are edited in the row and saved one by one. `PATCH`
+replaces the whole shift, so the screen sends every field, `note` included, and
+runs its writes one after another so that each body is built on the previous
+result. A refused edit puts the row back and shows the API's reason.
+
+Closing submissions and publishing ask for confirmation first, naming the
+members who have not submitted or the people still missing.
+
 Coverage, labour warnings and cost are **computed, never persisted**. The
 API returns rows; the SPA calls the pure functions in
 `packages/core/src/domain/shift.ts`, so the judgement lives in one
@@ -146,19 +175,22 @@ unit-tested place and the routes stay thin.
   **Warnings are advisory and never block a save or a publish.**
 - **Cost** — hourly wage × worked minutes. A member with no recorded wage is
   named as unpriced rather than counted as free, so a total is never quietly
-  too low.
+  too low. Shown for the selected day and the whole period, with worked hours
+  (which do include unpriced members) and a per-member breakdown.
 - **Non-submitters** — members with no `submitted` submission. A *draft*
   submission does not count. v1 shows the list; it sends no reminders.
-- **Availability on each day card** (`dayAvailability`) — every member with
-  what they asked for that date: 勤務可 with the band, 休み希望, 未定 (left
-  blank on a submitted form) or 未提出 (no submitted submission). The
-  「スタッフを選ぶ」 options carry the same label and are ordered available
-  → 未定 → 未提出 → 休み希望.
+- **Availability on the selected day** (`dayAvailability`) — what a member
+  asked for that date: 勤務可 with the band, 休み希望, 未定 (left blank on a
+  submitted form) or 未提出 (no submitted submission). Each row shows its
+  member's (with the member's warnings for that day, on each of their rows,
+  because a warning does not say which shift; weekly ones have no day and stay
+  in the side panel), and the staff dropdowns group everybody by it: available → 未定 →
+  未提出 → 休み希望.
 - **Availability warnings** (`availabilityWarnings`) — `ON_REQUESTED_DAY_OFF`
   for a shift on a requested day off, `OUTSIDE_AVAILABLE_BAND` for a shift
   not inside any submitted band (touching bands count as one). Reported
   once per member, date and code, however many shifts break it. Listed with the labour warnings under
-  「確認してください」, and just as advisory: a manager may have agreed the
+  「確認してください」, where a dated warning opens its day, and just as advisory: a manager may have agreed the
   change with the member. 未定 and 未提出 days raise nothing.
 
 Members show as their display name, falling back to the email.
@@ -169,10 +201,13 @@ break, worked minutes), BOM-prefixed so Excel reads the Japanese correctly.
 
 ## Staff's own schedule (`/`)
 
-The newest period's published shifts, with worked hours per row, plus a link
-to the submission form while a period is collecting. An unpublished period
-says so rather than rendering nothing — "not published yet" and "no shifts
-assigned" are different states and read differently.
+Staff see the newest period with its status, and a link to the availability
+form for every period that is `collecting`, with its deadline. Once the period
+is published, their own shifts are listed under their count and total worked
+hours, with today and the days gone by marked from the JST date; an overnight
+shift counts as over only once it has ended. An unpublished period says so rather than rendering nothing — "not published yet"
+and "no shifts assigned" are different answers. Position names are left out:
+the positions endpoint is owner-only.
 
 ## Login
 
@@ -189,7 +224,7 @@ a verified login lands back in this SPA rather than in admin. See [authenticatio
 - **Standing per-member availability rules.** "Copy the previous period"
   carries the same information without a table.
 - **Per-date requirement overrides** (holidays).
-- **A member × date grid overview** of the half-month; the builder is a
-  vertical list of day cards.
+- **A member × date grid overview** of the half-month; the builder shows one
+  day at a time beside a list of the days.
 - **Plan/pricing enforcement.** `subscriptions.plan` exists and is unused.
 - No time clock, attendance or payroll.

@@ -1,163 +1,55 @@
+/* A container, so the rows follow the pane's width and not the screen's. */
 .day {
-  padding: var(--space-4) 0;
-  border-bottom: 1px solid var(--color-border);
+  container-type: inline-size;
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
-.day:last-child {
-  border-bottom: none;
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .date {
-  margin: 0 0 var(--space-2);
+  margin: 0;
   font-size: var(--text-base);
   font-weight: var(--font-semibold);
   color: var(--color-foreground);
+  /* Focused from the warnings panel; clear of the sticky header. */
+  scroll-margin-top: calc(var(--shift-header-height) + var(--space-4));
 }
 
-.coverage,
-.shifts,
-.availability {
-  margin: 0 0 var(--space-2);
-  padding: 0;
-  list-style: none;
-  display: flex;
+.step {
+  min-width: var(--touch-target-min);
+}
+
+.totals {
+  display: inline-flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
-}
-
-.band {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-}
-
-.bandName,
-.count {
-  font-variant-numeric: tabular-nums;
-}
-
-.shortage {
-  background: var(--color-shortage-bg);
-  border-color: var(--color-shortage-border);
-  color: var(--color-shortage-fg);
-}
-
-.surplus {
-  background: var(--color-surplus-bg);
-  border-color: var(--color-surplus-border);
-  color: var(--color-surplus-fg);
-}
-
-.met {
-  background: var(--color-surface);
+  margin-left: auto;
   color: var(--color-muted-foreground);
-}
-
-.wish {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-1);
-  padding: 0 var(--space-2);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-md);
   font-size: var(--text-xs);
-  color: var(--color-muted-foreground);
   font-variant-numeric: tabular-nums;
 }
 
-.wishName {
-  overflow-wrap: anywhere;
-  color: var(--color-foreground);
+/* Stays in sight while a long day is edited; the header is above it. */
+.error {
+  position: sticky;
+  z-index: 2;
+  top: calc(var(--shift-header-height) + var(--space-2));
+  margin-bottom: var(--space-3);
 }
 
-.wishAvailable {
-  border-style: solid;
-  background: var(--color-surface);
-}
-
-.wishDayOff {
-  border-color: var(--color-shortage-border);
-  color: var(--color-shortage-fg);
-}
-
-.shift {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
-  border: 1px solid var(--color-input);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
-
-.who {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-weight: var(--font-semibold);
-  color: var(--color-foreground);
-}
-
-.time {
-  font-variant-numeric: tabular-nums;
-  color: var(--color-foreground);
-}
-
-.position {
+.hint {
+  margin: 0 0 var(--space-3);
   color: var(--color-muted-foreground);
-  font-size: var(--text-sm);
-}
-
-/* Button's size="sm" is padding-only, which lands well under 44px. */
-.tapTarget {
-  min-height: var(--touch-target-min);
-}
-
-.adder {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.adderLabel {
-  display: inline-flex;
-  min-width: 0;
-  max-width: 100%;
-}
-
-/* The member labels carry availability text; without a cap the select
-   outgrows a phone-width card. */
-.select {
-  min-width: 0;
-  max-width: 100%;
-  min-height: var(--touch-target-min);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-input);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-foreground);
-  font: inherit;
-}
-
-.empty,
-.noPatterns {
-  margin: 0 0 var(--space-2);
-  color: var(--color-muted-foreground);
-  font-size: var(--text-sm);
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+  font-size: var(--text-xs);
 }

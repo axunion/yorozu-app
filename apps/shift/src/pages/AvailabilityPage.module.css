@@ -1,50 +1,126 @@
-.card {
-  margin-bottom: var(--space-5);
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.period {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.period:focus,
+.receiptTitle:focus {
+  outline: none;
+}
+
+.deadline {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.submitted {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-fg);
+  font-size: var(--text-sm);
+}
+
+.closed {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  font-size: var(--text-sm);
+}
+
+.loading {
+  margin: 0;
+  color: var(--color-muted-foreground);
 }
 
 .copyRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
-  margin-bottom: var(--space-4);
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 .copyHint {
   color: var(--color-muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.progress {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+  color: var(--color-muted-foreground);
   font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress strong {
+  color: var(--color-foreground);
 }
 
 .dayList {
+  display: grid;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .day {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+/* A day off sinks back, so the days with hours stand out. */
+.dayOff {
+  background: var(--color-surface-sunken);
+}
+
+.dayCopied {
+  border: 1px dashed var(--color-primary);
+}
+
+/* Tabbing down the days stops short of the bar at the bottom. */
+.day :is(button, input) {
+  scroll-margin-bottom: 9rem;
+}
+
+.dayHead {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.day:last-child {
-  border-bottom: none;
-}
-
-.date {
-  min-width: 5rem;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
   font-weight: var(--font-semibold);
-  color: var(--color-foreground);
+}
+
+.copied {
+  color: var(--color-primary);
+  font-size: var(--text-xs);
 }
 
 .choices {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-1);
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: none;
@@ -52,7 +128,7 @@
 
 .choice {
   min-height: var(--touch-target-min);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-2);
   border: 1px solid var(--color-input);
   border-radius: var(--radius-md);
   background: var(--color-surface);
@@ -70,15 +146,58 @@
 
 .choice:disabled {
   cursor: not-allowed;
-  opacity: 0.6;
+}
+
+/* Read-only: only what was not chosen fades. */
+.readOnly .choice[aria-pressed="false"] {
+  opacity: 0.5;
+}
+
+.times {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-1) var(--space-2);
+}
+
+.timeLabel {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.timeName {
+  color: var(--color-muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.to {
+  align-content: center;
+  height: var(--touch-target-min);
+}
+
+.time {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-input);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  font: inherit;
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
 }
 
 .overnight {
+  align-self: center;
   font-variant-numeric: tabular-nums;
-  color: var(--color-foreground);
 }
 
 .reenter {
+  grid-column: 3;
+  justify-self: end;
   min-height: var(--touch-target-min);
   padding: 0 var(--space-2);
   border: none;
@@ -89,73 +208,112 @@
   cursor: pointer;
 }
 
+.reenter:disabled {
+  cursor: not-allowed;
+}
+
 .invalid {
+  grid-column: 1 / -1;
   color: var(--color-danger-fg);
   font-size: var(--text-sm);
 }
 
-.times {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.timeLabel {
-  display: inline-flex;
-}
-
-.time {
-  min-height: var(--touch-target-min);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-input);
-  border-radius: var(--radius-md);
+/* Sticky rather than fixed: it takes its own room at the end of the list, so
+   it can never cover the last day. The margins undo the page's own padding. */
+.bar {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
+  margin: var(--space-4) calc(-1 * var(--space-4)) calc(-1 * var(--space-10));
+  padding: var(--space-3) var(--space-4)
+    calc(var(--space-3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-border);
   background: var(--color-surface);
-  color: var(--color-foreground);
-  font: inherit;
-  font-variant-numeric: tabular-nums;
 }
 
 .actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  margin-top: var(--space-5);
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: var(--space-2);
 }
 
-.saved {
+.blocked {
+  margin: 0 0 var(--space-2);
+  color: var(--color-muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.barError {
+  margin-bottom: var(--space-2);
+}
+
+.message {
   margin: 0;
-  color: var(--color-success-fg);
+  font-size: var(--text-sm);
   font-weight: var(--font-semibold);
 }
 
 /* Empty between saves: the element stays mounted so the live region is
    announced, but it must not reserve vertical space. */
-.saved:not(:empty) {
-  margin-bottom: var(--space-4);
+.message:not(:empty) {
+  margin-bottom: var(--space-2);
 }
 
-.closed,
-.loading {
-  margin: 0 0 var(--space-4);
-  color: var(--color-muted-foreground);
+.receipt {
+  max-width: 28rem;
+  margin: var(--space-6) auto 0;
+  text-align: center;
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+.receiptTitle {
+  margin: 0 0 var(--space-2);
+  color: var(--color-success-fg);
+  font-size: var(--text-xl);
 }
 
-.submitHint {
-  margin: var(--space-2) 0 0;
-  text-align: right;
+.receiptTime,
+.receiptHint {
+  margin: 0;
   color: var(--color-muted-foreground);
   font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.receiptTime strong {
+  color: var(--color-foreground);
+}
+
+.receiptCounts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: var(--space-4) 0;
+  padding: var(--space-3) 0;
+  border: solid var(--color-border);
+  border-width: 1px 0;
+  list-style: none;
+}
+
+.receiptCounts li {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.receiptCounts strong {
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.receiptActions {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.homeLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  color: var(--color-primary);
 }

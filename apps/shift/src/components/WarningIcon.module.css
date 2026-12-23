@@ -1,0 +1,13 @@
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.triangle {
+  fill: var(--color-warning-mark);
+}
+
+.mark {
+  fill: var(--color-surface);
+}
