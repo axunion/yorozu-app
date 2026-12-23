@@ -89,7 +89,8 @@ Inherited from the base scale. Three rules specific to this app:
   The whole day is always in view: a band too short for its words gets a line
   of its own rather than a wider, scrolling axis.
 - **Assignment rows** — grouped by position, each field saved as soon as it is
-  chosen and put back if the API refuses it. Times are native selects in
+  chosen (with the arrow keys, once they rest or the focus leaves) and put back
+  if the API refuses it. Times are native selects in
   15-minute steps running to `29:00`, so an overnight end is picked like any
   other. The member's own request sits beside the assignment on every row.
 - **Staff choice** — one `<optgroup>` per answer, 勤務可 → 未定 → 未提出 →

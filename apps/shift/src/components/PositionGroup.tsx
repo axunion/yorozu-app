@@ -110,6 +110,8 @@ export default function PositionGroup(props: {
     const date = props.workDate;
     const time = custom();
     const rest = breakMinutes();
+    const request = props.requested;
+    const focused = document.activeElement;
     const added = await props.onAdd({
       member_id: member,
       position_id: props.positionId,
@@ -125,9 +127,13 @@ export default function PositionGroup(props: {
       breakMinutes() === rest;
     if (!added || !untouched) return;
     reset();
-    props.onRequestDone();
-    // The pressed button is disabled again; the next person starts here.
-    staff?.focus();
+    // Only the band this add filled: one pressed since, or one waiting in
+    // another position, is still to fill.
+    if (request && props.requested === request) props.onRequestDone();
+    // The pressed button is disabled again; the next person starts here, unless
+    // the manager has already gone somewhere else.
+    const active = document.activeElement;
+    if (active === focused || active === document.body) staff?.focus();
   };
 
   return (

@@ -67,6 +67,7 @@ export default function AssignmentRow(props: {
     >
       <span class={styles.staff}>
         <CommitSelect
+          pauseKeys
           aria-label={`${name()}の担当スタッフ`}
           value={props.shift.member_id}
           onCommit={(member_id) => update(() => ({ member_id }))}
@@ -86,6 +87,7 @@ export default function AssignmentRow(props: {
       </span>
       <span class={styles.time}>
         <CommitSelect
+          pauseKeys
           aria-label={`${name()}の開始時刻`}
           value={String(props.shift.start_minutes)}
           onCommit={(value) =>
@@ -100,6 +102,7 @@ export default function AssignmentRow(props: {
         </CommitSelect>
         <span aria-hidden="true">〜</span>
         <CommitSelect
+          pauseKeys
           aria-label={`${name()}の終了時刻`}
           value={String(props.shift.end_minutes)}
           onCommit={(value) => update(() => ({ end_minutes: Number(value) }))}
@@ -119,6 +122,7 @@ export default function AssignmentRow(props: {
           休憩
         </span>
         <CommitSelect
+          pauseKeys
           aria-label={`${name()}の休憩`}
           value={String(props.shift.break_minutes)}
           onCommit={(value) => update(() => ({ break_minutes: Number(value) }))}

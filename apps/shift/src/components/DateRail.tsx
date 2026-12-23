@@ -1,4 +1,4 @@
-import { createEffect, For, Show } from "solid-js";
+import { createEffect, Index, on, Show } from "solid-js";
 import type { Staffing } from "../lib/staffing";
 import Badge from "./Badge";
 import styles from "./DateRail.module.css";
@@ -25,38 +25,46 @@ export default function DateRail(props: {
 
   // Previous/next can select a day outside the visible part, sideways in the
   // strip or down the column on a short screen.
-  createEffect(() => {
-    const index = props.days.findIndex((d) => d.workDate === props.selected);
-    const item = list?.children[index] as HTMLElement | undefined;
-    if (!list || !item) return;
-    list.scrollLeft =
-      item.offsetLeft - (list.clientWidth - item.offsetWidth) / 2;
-    list.scrollTop =
-      item.offsetTop - (list.clientHeight - item.offsetHeight) / 2;
-  });
+  // Only then: a reload after a save must not undo the manager's scrolling.
+  createEffect(
+    on(
+      () => props.selected,
+      (selected) => {
+        const index = props.days.findIndex((d) => d.workDate === selected);
+        const item = list?.children[index] as HTMLElement | undefined;
+        if (!list || !item) return;
+        list.scrollLeft =
+          item.offsetLeft - (list.clientWidth - item.offsetWidth) / 2;
+        list.scrollTop =
+          item.offsetTop - (list.clientHeight - item.offsetHeight) / 2;
+      },
+    ),
+  );
 
   return (
     <nav class={styles.rail} aria-label="日付">
       <ul class={styles.list} ref={list}>
-        <For each={props.days}>
+        {/* By position, not <For>: each save makes new day objects, and
+            replacing the buttons would drop the focus on one. */}
+        <Index each={props.days}>
           {(day) => (
             <li class={styles.item}>
               <button
                 type="button"
                 class={styles.day}
-                aria-current={day.workDate === props.selected}
-                onClick={() => props.onSelect(day.workDate)}
+                aria-current={day().workDate === props.selected}
+                onClick={() => props.onSelect(day().workDate)}
               >
-                <WorkDate date={day.workDate} />
+                <WorkDate date={day().workDate} />
                 <span class={styles.state}>
-                  <Show when={day.warnings > 0}>
+                  <Show when={day().warnings > 0}>
                     <span class={styles.warnings}>
                       <WarningIcon />
                       <span class={styles.srOnly}>確認 </span>
-                      {day.warnings}
+                      {day().warnings}
                     </span>
                   </Show>
-                  <Show when={day.staffing}>
+                  <Show when={day().staffing}>
                     {(staffing) => (
                       <Show
                         when={staffing().short > 0}
@@ -79,7 +87,7 @@ export default function DateRail(props: {
               </button>
             </li>
           )}
-        </For>
+        </Index>
       </ul>
     </nav>
   );

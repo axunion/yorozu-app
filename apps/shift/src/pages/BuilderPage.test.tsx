@@ -1,4 +1,10 @@
-import { render, screen, waitFor, within } from "@solidjs/testing-library";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@solidjs/testing-library";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StoreContext } from "../layouts/ShiftGuard";
@@ -1178,6 +1184,166 @@ describe("BuilderPage", () => {
     // The form tidies up just after that, if it is going to.
     await new Promise((resolve) => setTimeout(resolve));
     expect(staff.value).toBe("member-2");
+  });
+
+  it("keeps a band pressed in another position while an add is on its way", async () => {
+    let land: () => void = () => {};
+    const kitchen = { id: "pos-2", name: "キッチン", sort_order: 1 };
+    const base = mockFetch([
+      scheduleRoute({
+        requirements: [
+          ...requirements,
+          {
+            ...requirements[0],
+            id: "req-5",
+            position_id: "pos-2",
+            start_minutes: 600,
+            end_minutes: 840,
+            required_headcount: 1,
+          },
+          {
+            ...requirements[0],
+            id: "req-6",
+            position_id: "pos-2",
+            start_minutes: 1020,
+            end_minutes: 1320,
+            required_headcount: 1,
+          },
+        ],
+      }),
+      {
+        url: "/api/shift/positions",
+        json: data([...positions, { ...kitchen, is_active: true }]),
+      },
+      ...routes().slice(1),
+    ]);
+    const fetchStub = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method !== "POST") return base(url, init);
+      await new Promise<void>((resolve) => {
+        land = resolve;
+      });
+      return { ok: true, status: 201, json: async () => data({}) };
+    });
+    vi.stubGlobal("fetch", fetchStub);
+    const user = userEvent.setup();
+
+    renderPage();
+    const hall = (await screen.findByLabelText(
+      "ホールに追加するスタッフ",
+    )) as HTMLSelectElement;
+    await user.selectOptions(hall, "member-2");
+    await user.click(
+      screen.getByRole("button", { name: "ホールに早番で追加" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: /キッチン 17:00–22:00/ }),
+    );
+    land();
+
+    // The added person is cleared once the add is done.
+    await waitFor(() => expect(hall.value).toBe(""));
+    expect(
+      (screen.getByLabelText("キッチンに追加する開始時刻") as HTMLSelectElement)
+        .value,
+    ).toBe("1020");
+    expect(document.activeElement).toBe(
+      screen.getByLabelText("キッチンに追加するスタッフ"),
+    );
+  });
+
+  it("keeps a band pressed in another position before an add", async () => {
+    const evening = { start_minutes: 1020, end_minutes: 1320 };
+    const kitchen = { ...requirements[0], position_id: "pos-2" };
+    vi.stubGlobal(
+      "fetch",
+      mockFetch([
+        { url: "/api/shift/shifts", method: "POST", json: data({}) },
+        scheduleRoute({
+          requirements: [
+            ...requirements,
+            { ...kitchen, id: "req-5" },
+            { ...kitchen, id: "req-6", ...evening },
+          ],
+        }),
+        {
+          url: "/api/shift/positions",
+          json: data([
+            ...positions,
+            { id: "pos-2", name: "キッチン", sort_order: 1, is_active: true },
+          ]),
+        },
+        ...routes().slice(1),
+      ]),
+    );
+    const user = userEvent.setup();
+
+    renderPage();
+    await user.click(
+      await screen.findByRole("button", { name: /キッチン 17:00–22:00/ }),
+    );
+    const hall = screen.getByLabelText(
+      "ホールに追加するスタッフ",
+    ) as HTMLSelectElement;
+    await user.selectOptions(hall, "member-2");
+    await user.click(
+      screen.getByRole("button", { name: "ホールに早番で追加" }),
+    );
+
+    await waitFor(() => expect(hall.value).toBe(""));
+    expect(
+      (screen.getByLabelText("キッチンに追加する開始時刻") as HTMLSelectElement)
+        .value,
+    ).toBe("1020");
+  });
+
+  it("keeps the rail's buttons and scroll position when a save reloads", async () => {
+    const { fetchStub, release } = savingFetch();
+    vi.stubGlobal("fetch", fetchStub);
+    const user = userEvent.setup();
+
+    renderPage();
+    const tuesday = await dayButton("9/1(火)");
+    await user.click(await dayButton("9/2(水)"));
+    const list = within(await rail()).getByRole("list");
+    await user.selectOptions(
+      await screen.findByLabelText("hall@test.internalの休憩"),
+      "0",
+    );
+    tuesday.focus();
+    list.scrollLeft = 50;
+    await release();
+
+    // Eight hours without a break: the reload changed what the rail says.
+    await waitFor(async () =>
+      expect((await dayButton("9/2(水)")).textContent).toContain("確認 1"),
+    );
+    expect(document.activeElement).toBe(tuesday);
+    expect(list.scrollLeft).toBe(50);
+  });
+
+  it("saves only where the arrow keys stop, not each value passed", async () => {
+    const { fetchStub, release } = savingFetch();
+    vi.stubGlobal("fetch", fetchStub);
+    const user = userEvent.setup();
+
+    renderPage();
+    await user.click(await dayButton("9/2(水)"));
+    const end = (await screen.findByLabelText(
+      "hall@test.internalの終了時刻",
+    )) as HTMLSelectElement;
+    end.focus();
+    // What a browser does for each arrow press on a closed select.
+    for (const value of ["1035", "1050", "1065"]) {
+      fireEvent.keyDown(end, { key: "ArrowDown" });
+      fireEvent.change(end, { target: { value } });
+    }
+    expect(callsWith(fetchStub, "PATCH")).toHaveLength(0);
+    end.blur();
+    await release();
+
+    await row("hall@test.internal 09:00–17:45");
+    expect(callsWith(fetchStub, "PATCH")).toHaveLength(1);
+    expect(end.value).toBe("1065");
   });
 
   it("says a warning once on a row even when both shifts of a day have it", async () => {
